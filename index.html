@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<!-- PLAYTIME FACTORY – Chapter 1 | Fully self-contained, no server needed -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Playtime Factory - Chapter 1</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:#000;overflow:hidden;font-family:'Segoe UI',sans-serif;}
+    canvas{display:block;}
+    #hud{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10;}
+    #crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:20px;height:20px;}
+    #crosshair::before,#crosshair::after{content:'';position:absolute;background:rgba(255,255,255,0.85);}
+    #crosshair::before{width:2px;height:20px;left:9px;top:0;}
+    #crosshair::after{width:20px;height:2px;top:9px;left:0;}
+    #interact-hint{position:absolute;bottom:120px;left:50%;transform:translateX(-50%);
+      background:rgba(0,0,0,0.75);color:#fff;padding:8px 18px;border-radius:20px;
+      font-size:15px;border:1px solid rgba(255,255,255,0.3);display:none;white-space:nowrap;}
+    #objective{position:absolute;top:24px;right:24px;background:rgba(0,0,0,0.7);color:#ffd700;
+      padding:12px 18px;border-radius:10px;font-size:14px;border-left:3px solid #ffd700;
+      max-width:260px;line-height:1.6;transition:opacity 1s;}
+    #objective .ot{font-size:11px;color:#aaa;text-transform:uppercase;margin-bottom:4px;}
+    #obj-arrow-wrap{margin-top:8px;display:flex;align-items:center;gap:6px;font-size:12px;color:#ffb300;}
+    #obj-arrow{font-size:22px;line-height:1;transition:transform 0.2s;}
+    #obj-dist{font-size:11px;color:#aaa;}
+    #stamina-wrap{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);
+      width:200px;background:rgba(0,0,0,0.5);border-radius:6px;border:1px solid rgba(255,255,255,0.15);overflow:hidden;}
+    #stamina-bar{height:8px;background:linear-gradient(90deg,#22c55e,#86efac);width:100%;transition:width .1s;}
+    #inv{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);display:flex;gap:14px;}
+    .slot{width:64px;height:64px;border-radius:10px;background:rgba(0,0,0,0.7);
+      border:2px solid rgba(255,255,255,0.2);display:flex;flex-direction:column;
+      align-items:center;justify-content:center;font-size:11px;color:#777;text-align:center;line-height:1.3;}
+    .slot.hi{border-color:#ffd700;color:#ffd700;}
+    .slot small{font-size:9px;color:#444;margin-top:2px;}
+    #mouse-hint{position:absolute;bottom:200px;left:50%;transform:translateX(-50%);
+      background:rgba(0,0,0,0.55);color:#999;padding:5px 14px;border-radius:14px;
+      font-size:12px;white-space:nowrap;transition:opacity 1s;}
+    #msg{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+      background:rgba(0,0,0,0.88);color:#fff;padding:28px 40px;border-radius:16px;
+      font-size:18px;text-align:center;border:2px solid rgba(255,255,255,0.15);
+      display:none;z-index:50;max-width:460px;line-height:1.6;pointer-events:none;transition:opacity .5s;}
+    #msg h2{font-size:26px;margin-bottom:10px;color:#ffd700;}
+    #fog{position:fixed;inset:0;pointer-events:none;z-index:5;
+      background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,0.6) 100%);}
+    #intro{position:fixed;inset:0;z-index:200;background:#000;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      color:#fff;text-align:center;padding:20px;}
+    #intro h1{font-size:52px;font-weight:900;color:#d946ef;letter-spacing:4px;margin-bottom:6px;
+      text-shadow:0 0 40px #a21caf,0 0 80px #7e22ce;}
+    #intro h2{font-size:22px;color:#a78bfa;margin-bottom:10px;}
+    #intro p{color:#888;font-size:14px;max-width:480px;line-height:1.8;margin-bottom:24px;}
+    #intro .ctrl{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);
+      border-radius:12px;padding:14px 26px;font-size:13px;color:#ccc;text-align:left;
+      margin-bottom:26px;line-height:2.1;}
+    #intro .ctrl span{color:#ffd700;font-weight:bold;}
+    #start-btn{padding:13px 46px;font-size:20px;font-weight:bold;letter-spacing:2px;
+      background:linear-gradient(135deg,#d946ef,#7c3aed);color:#fff;border:none;
+      border-radius:50px;cursor:pointer;box-shadow:0 0 30px rgba(217,70,239,0.5);
+      transition:transform .15s,box-shadow .15s;}
+    #start-btn:hover{transform:scale(1.06);box-shadow:0 0 50px rgba(217,70,239,0.8);}
+    #dead,#win{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;
+      align-items:center;justify-content:center;text-align:center;color:#fff;}
+    #dead{background:rgba(160,0,0,0.93);}
+    #win{background:rgba(0,18,0,0.95);}
+    #dead h1{font-size:60px;text-shadow:0 0 30px red;}
+    #win h1{font-size:52px;color:#4ade80;text-shadow:0 0 30px #16a34a;}
+    #dead p,#win p{font-size:17px;color:#ddd;margin:12px 0 22px;}
+    #dead button,#win button{padding:11px 34px;font-size:17px;font-weight:bold;
+      background:#fff;color:#111;border:none;border-radius:8px;cursor:pointer;}
+
+    /* ── JUMPSCARE ── */
+    #jumpscare{position:fixed;inset:0;z-index:500;display:none;
+      background:#000;align-items:center;justify-content:center;flex-direction:column;}
+    #jumpscare-face{font-size:0px;line-height:1;text-align:center;
+      animation:jsGrow 0.55s ease-out forwards;}
+    @keyframes jsGrow{
+      0%  {font-size:60px; opacity:0; transform:scale(0.3);}
+      40% {font-size:260px; opacity:1; transform:scale(1.08);}
+      70% {transform:scale(0.95);}
+      100%{font-size:260px; opacity:1; transform:scale(1);}
+    }
+    #js-flash{position:fixed;inset:0;background:#ff0000;z-index:499;
+      animation:jsFlash 0.5s ease-out forwards;pointer-events:none;}
+    @keyframes jsFlash{0%{opacity:0.9;}100%{opacity:0;}}
+    @keyframes shake{
+      0%,100%{transform:translate(0,0);}
+      15%{transform:translate(-18px,8px);}
+      30%{transform:translate(18px,-8px);}
+      45%{transform:translate(-14px,6px);}
+      60%{transform:translate(14px,-6px);}
+      75%{transform:translate(-8px,4px);}
+      90%{transform:translate(8px,-4px);}
+    }
+
+    /* ── FLASHLIGHT HUD ── */
+    #flashlight-hint{position:absolute;bottom:160px;left:50%;transform:translateX(-50%);
+      background:rgba(0,0,0,0.55);color:#ffd700;padding:4px 12px;border-radius:10px;
+      font-size:12px;white-space:nowrap;pointer-events:none;}
+
+    /* ── PAUSE SCREEN ── */
+    #pause{position:fixed;inset:0;z-index:400;display:none;
+      flex-direction:column;align-items:center;justify-content:center;
+      background:rgba(0,0,0,0.78);backdrop-filter:blur(8px);color:#fff;text-align:center;}
+    #pause h1{font-size:54px;font-weight:900;letter-spacing:5px;color:#d946ef;
+      text-shadow:0 0 30px #a21caf,0 0 60px #7e22ce;margin-bottom:10px;}
+    #pause p{font-size:15px;color:#aaa;margin-bottom:28px;}
+    #pause button{padding:12px 42px;font-size:17px;font-weight:bold;letter-spacing:1px;
+      background:linear-gradient(135deg,#d946ef,#7c3aed);color:#fff;border:none;
+      border-radius:50px;cursor:pointer;box-shadow:0 0 24px rgba(217,70,239,0.45);
+      transition:transform .15s,box-shadow .15s;}
+    #pause button:hover{transform:scale(1.06);box-shadow:0 0 40px rgba(217,70,239,0.7);}
+  </style>
+</head>
+<body>
+
+<!-- ─── INTRO SCREEN ─── -->
+<div id="intro">
+  <h1>PLAYTIME FACTORY</h1>
+  <h2>Chapter 1 — Find the Flower</h2>
+  <p>You are a former employee returning to the abandoned factory.<br>
+     Find the VHS tape &middot; Restore power &middot; Collect the toy &middot; Escape alive.</p>
+  <div class="ctrl">
+    <span>W A S D</span> — Move &nbsp;&nbsp; <span>Mouse</span> — Look<br>
+    <span>E</span> — Interact &nbsp;&nbsp; <span>Shift</span> — Sprint<br>
+    <span>Esc</span> — Pause &nbsp;&nbsp; <span>Click canvas</span> — Lock mouse
+  </div>
+  <button id="start-btn">&#9654;&nbsp; ENTER FACTORY</button>
+</div>
+
+<canvas id="c"></canvas>
+<div id="fog"></div>
+
+<!-- ─── HUD ─── -->
+<div id="hud">
+  <div id="crosshair"></div>
+  <div id="interact-hint"></div>
+  <div id="mouse-hint">Click game to lock mouse &middot; or hold LMB to look</div>
+  <div id="objective">
+    <div class="ot">&#128203; Objective</div>
+    <span id="obj-text"></span>
+    <div id="obj-arrow-wrap">
+      <span id="obj-arrow">&#8593;</span>
+      <span id="obj-dist"></span>
+    </div>
+  </div>
+  <div id="stamina-wrap"><div id="stamina-bar"></div></div>
+  <div id="flashlight-hint">&#128294; [F] Flashlight: OFF</div>
+  <div id="inv">
+    <div class="slot"><span>&#129309;</span><small>Left</small></div>
+    <div class="slot hi"><span id="slot-r">Empty</span><small>Right</small></div>
+  </div>
+</div>
+
+<div id="msg"><h2 id="msg-t"></h2><p id="msg-b"></p></div>
+<div id="dead"><h1>&#128128; CAUGHT</h1><p>Huggy Wuggy caught you&hellip;</p><button onclick="location.reload()">Try Again</button></div>
+<div id="win"><h1>&#127800; ESCAPED!</h1><p>You made it out of the factory.<br>Chapter 1 Complete!</p><button onclick="location.reload()">Play Again</button></div>
+
+<!-- JUMPSCARE OVERLAY -->
+<div id="js-flash"></div>
+<div id="jumpscare">
+  <div id="jumpscare-face">&#128520;</div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div id="pause">
+  <h1>&#9646;&#9646; PAUSED</h1>
+  <p>Press <strong>Esc</strong> or click Resume to continue</p>
+  <button id="resume-btn">&#9654;&nbsp; Resume</button>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+(function(){
+'use strict';
+
+/* ══════════ RENDERER ══════════ */
+var canvas   = document.getElementById('c');
+var renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:false});
+renderer.setPixelRatio(1); // always 1 — no retina overdraw
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = false; // shadows disabled — massive perf win
+renderer.toneMapping       = THREE.ReinhardToneMapping;
+renderer.toneMappingExposure = 0.9;
+
+/* ══════════ SCENE / CAMERA ══════════ */
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080008);
+scene.fog = new THREE.FogExp2(0x080008, 0.028);
+
+var camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 200);
+camera.position.set(0, 1.7, 5.5); // lobby entrance, south end, facing north toward desk
+
+var clock = new THREE.Clock();
+
+/* ══════════ STATE ══════════ */
+var started = false, paused = false, dead = false, won = false;
+var keys    = {};
+var step    = 0; // 0=find vhs  1=power  2=flower  3=escape
+
+/* ══════════ KEYBOARD ══════════ */
+var pauseEl = document.getElementById('pause');
+document.getElementById('resume-btn').addEventListener('click', function(){
+  paused = false;
+  pauseEl.style.display = 'none';
+  canvas.requestPointerLock();
+  clock.getDelta(); // drain accumulated delta so no teleport-jump on resume
+});
+
+document.addEventListener('keydown', function(e){
+  keys[e.code] = true;
+  if(e.code === 'Escape' && started && !dead && !won){
+    paused = !paused;
+    if(paused){
+      pauseEl.style.display = 'flex';
+      if(document.exitPointerLock) document.exitPointerLock();
+    } else {
+      pauseEl.style.display = 'none';
+      canvas.requestPointerLock();
+      clock.getDelta(); // drain accumulated delta
+    }
+  }
+  if(e.code === 'KeyF' && started && !dead && !won){
+    flashlightOn = !flashlightOn;
+    flashlight.visible = flashlightOn;
+    document.getElementById('flashlight-hint').textContent =
+      '\uD83D\uDD26 [F] Flashlight: ' + (flashlightOn ? 'ON' : 'OFF');
+  }
+  if(e.code === 'KeyE') tryInteract();
+});
+document.addEventListener('keyup', function(e){ keys[e.code] = false; });
+
+/* ══════════ MOUSE LOOK ══════════ */
+var yaw = Math.PI, pitch = 0, locked = false, mbDown = false; // start facing north (toward desk)
+
+document.addEventListener('pointerlockchange', function(){
+  locked = (document.pointerLockElement === canvas);
+  var h = document.getElementById('mouse-hint');
+  if(h) h.style.opacity = locked ? '0' : '1';
+});
+canvas.addEventListener('mousedown', function(){
+  mbDown = true;
+  if(started && !dead && !won) canvas.requestPointerLock();
+});
+document.addEventListener('mouseup',   function(){ mbDown = false; });
+document.addEventListener('mousemove', function(e){
+  if(!started || paused || dead || won) return;
+  if(locked || mbDown){
+    yaw   -= e.movementX * 0.002;
+    pitch -= e.movementY * 0.002;
+    pitch  = Math.max(-1.2, Math.min(1.2, pitch));
+  }
+});
+
+/* ══════════ MATERIAL / BOX HELPERS ══════════ */
+function mat(color, rough, metal, em, emI){
+  return new THREE.MeshStandardMaterial({
+    color:             color,
+    roughness:         (rough  === undefined) ? 0.9 : rough,
+    metalness:         (metal  === undefined) ? 0   : metal,
+    emissive:          (em     === undefined) ? 0   : em,
+    emissiveIntensity: (emI    === undefined) ? 0   : emI
+  });
+}
+function box(w, h, d, m){
+  var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  return mesh;
+}
+
+/* ══════════ COLLISION WALLS ══════════ */
+var walls = [];
+function aabb(cx, cy, cz, w, h, d){
+  walls.push({
+    minX: cx-w/2, maxX: cx+w/2,
+    minY: cy-h/2, maxY: cy+h/2,
+    minZ: cz-d/2, maxZ: cz+d/2
+  });
+}
+
+/* ══════════ MATERIALS ══════════ */
+var M = {
+  floor : mat(0x1a1018, 0.95),
+  wall  : mat(0x1e1020, 0.88),
+  ceil  : mat(0x0e000e, 0.95),
+  metal : mat(0x2a2a2a, 0.4, 0.8),
+  wood  : mat(0x3a2010, 0.9),
+  toy   : mat(0xff69b4, 0.6),
+  vhs   : mat(0x222222, 0.5),
+  blue  : mat(0x1e3a8a, 0.8),
+  crate : mat(0x4a3010, 0.9),
+};
+
+/* ══════════ ROOM BUILDER ══════════ */
+// Builds a room. openings[] = [{side:'N'|'S'|'E'|'W', offset, width}] cut doorways in walls
+function buildRoom(rx, rz, rw, rd, rh, openings){
+  openings = openings || [];
+  var hw = rw/2, hd = rd/2;
+  // floor + ceiling
+  var f = box(rw, 0.2, rd, M.floor); f.position.set(rx, -0.1, rz); scene.add(f);
+  var c = box(rw, 0.2, rd, M.ceil);  c.position.set(rx, rh,   rz); scene.add(c);
+
+  // helper: add a wall segment with collision
+  function wallSeg(wx, wy, wz, ww, wh, wd){
+    var wm = box(ww, wh, wd, M.wall);
+    wm.position.set(wx, wy, wz); scene.add(wm);
+    aabb(wx, wy, wz, ww, wh, wd);
+    var sk = box(ww+0.05, 0.2, wd+0.05, M.metal);
+    sk.position.set(wx, 0.1, wz); scene.add(sk);
+  }
+
+  // For each of the 4 sides, collect openings for that side then build segments around them
+  var sides = [
+    {id:'N', cx:rx,    cz:rz-hd, axis:'x', len:rw,  thickness:0.3, dir: 1},
+    {id:'S', cx:rx,    cz:rz+hd, axis:'x', len:rw,  thickness:0.3, dir:-1},
+    {id:'W', cx:rx-hw, cz:rz,    axis:'z', len:rd,  thickness:0.3, dir: 1},
+    {id:'E', cx:rx+hw, cz:rz,    axis:'z', len:rd,  thickness:0.3, dir:-1},
+  ];
+
+  sides.forEach(function(s){
+    var sideOpenings = openings.filter(function(o){ return o.side === s.id; });
+    if(sideOpenings.length === 0){
+      // solid wall
+      if(s.axis === 'x') wallSeg(s.cx, rh/2, s.cz, s.len, rh, s.thickness);
+      else               wallSeg(s.cx, rh/2, s.cz, s.thickness, rh, s.len);
+    } else {
+      // sort openings by offset along the wall axis
+      sideOpenings.sort(function(a,b){ return a.offset - b.offset; });
+      var prev = -s.len/2;
+      sideOpenings.forEach(function(o){
+        var segStart = prev;
+        var segEnd   = o.offset - o.width/2;
+        var segLen   = segEnd - segStart;
+        if(segLen > 0.05){
+          var mid = segStart + segLen/2;
+          if(s.axis === 'x') wallSeg(rx + mid, rh/2, s.cz, segLen, rh, s.thickness);
+          else               wallSeg(s.cx, rh/2, rz + mid, s.thickness, rh, segLen);
+        }
+        // above the doorway (lintel)
+        var doorH = o.height || 3.2;
+        var lintelH = rh - doorH;
+        if(lintelH > 0.05){
+          if(s.axis === 'x') wallSeg(rx + o.offset, doorH + lintelH/2, s.cz, o.width, lintelH, s.thickness);
+          else               wallSeg(s.cx, doorH + lintelH/2, rz + o.offset, s.thickness, lintelH, o.width);
+        }
+        prev = o.offset + o.width/2;
+      });
+      // segment after last opening
+      var lastLen = s.len/2 - prev;
+      if(lastLen > 0.05){
+        var lastMid = prev + lastLen/2;
+        if(s.axis === 'x') wallSeg(rx + lastMid, rh/2, s.cz, lastLen, rh, s.thickness);
+        else               wallSeg(s.cx, rh/2, rz + lastMid, s.thickness, rh, lastLen);
+      }
+    }
+  });
+}
+
+/* ══════════ CORRIDOR BUILDER ══════════ */
+// Builds a fully enclosed corridor segment (floor, ceiling, two long side-walls)
+function buildCorridor(cx, cz, cw, cd, ch){
+  ch = ch || 5;
+  var f = box(cw, 0.2, cd, M.floor); f.position.set(cx, -0.1, cz); scene.add(f);
+  var c = box(cw, 0.2, cd, M.ceil);  c.position.set(cx, ch,   cz); scene.add(c);
+  if(cd >= cw){
+    // runs Z — side walls East & West
+    [cx - cw/2, cx + cw/2].forEach(function(wx){
+      var wm = box(0.3, ch, cd, M.wall);
+      wm.position.set(wx, ch/2, cz); scene.add(wm);
+      aabb(wx, ch/2, cz, 0.3, ch, cd);
+    });
+  } else {
+    // runs X — side walls North & South
+    [cz - cd/2, cz + cd/2].forEach(function(wz){
+      var wm = box(cw, ch, 0.3, M.wall);
+      wm.position.set(cx, ch/2, wz); scene.add(wm);
+      aabb(cx, ch/2, wz, cw, ch, 0.3);
+    });
+  }
+}
+
+// Door width used for all openings
+var DW = 4; // corridor width = 4 so door opening = 4
+
+// Rooms with openings matching corridor connections
+//  Lobby (0,0,18×16): E→hallway1, S→hallway2 south branch
+buildRoom(0,    0,   18, 16, 5, [
+  {side:'E', offset:0,   width:DW},   // → hallway 1
+  {side:'S', offset:2,   width:DW},   // → south hallway 2
+]);
+//  Hallway1 (22,0,12×10): W→lobby, E→power room bend
+buildRoom(22,   0,   12, 10, 5, [
+  {side:'W', offset:0,   width:DW},
+  {side:'E', offset:0,   width:DW},
+  {side:'S', offset:0,   width:DW},   // south toward hallway2
+]);
+//  Power room (36,4,10×18): W→corridor bend
+buildRoom(36,   4,   10, 18, 5, [
+  {side:'W', offset:-2,  width:DW},
+  {side:'N', offset:0,   width:DW},
+]);
+//  Hallway2 (22,-15,12×8): N→hallway1, W→toy room corridor
+buildRoom(22, -15,   12,  8, 5, [
+  {side:'N', offset:0,   width:DW},
+  {side:'W', offset:0,   width:DW},
+]);
+//  Toy room (0,-23,18×12): E→hallway2, W→vent
+buildRoom(0,  -23,   18, 12, 5, [
+  {side:'E', offset:4,   width:DW},
+  {side:'W', offset:0,   width:DW},
+]);
+//  Vent section (-20,-13,10×20): E→toy room, N→exit hall
+buildRoom(-20, -13,  10, 20, 5, [
+  {side:'E', offset:-5,  width:DW},
+  {side:'N', offset:0,   width:DW},
+]);
+//  Exit hall (-20,7,10×10): S→vent section, W→exit door
+buildRoom(-20,   7,  10, 10, 5, [
+  {side:'S', offset:0,   width:DW},
+  {side:'W', offset:0,   width:DW},
+]);
+
+/* ══════════ CORRIDORS ══════════ */
+// Lobby E → Hallway1 W  (Z=0, X: 9→16)
+buildCorridor(12.5, 0,   5, 4, 5);
+// Hallway1 E → PowerRoom bend  (Z=0, X: 28→34)
+buildCorridor(31,   0,   6, 4, 5);
+// Bend corner (X=34, Z: 0→4)
+buildCorridor(34,   2,   4, 4, 5);
+// Lobby S → Hallway2 N  (X=2, Z: -8→-11)
+buildCorridor(2,   -9.5, 4, 5, 5);
+// Hallway2 S → ToyRoom N  (Z=-19, X: 11→16)
+buildCorridor(13.5,-19,  5, 4, 5);
+// Hallway2 W → ToyRoom E  (X=11, Z: -15→-19)
+buildCorridor(11,  -17,  4, 4, 5);
+// ToyRoom W → VentSection E  (Z=-23 or Z=-18, X: -5→-15)
+buildCorridor(-8,  -18,  4, 6, 5);
+// VentSection N → ExitHall S  (X=-20, Z: -3→2)
+buildCorridor(-20,  -0.5, 4, 5, 5);
+
+/* ══════════ PROPS ══════════ */
+// Desk
+var desk = box(4, 1.1, 1.2, M.wood); desk.position.set(-2, 0.55, -3); scene.add(desk);
+aabb(-2, 0.55, -3, 4, 1.1, 1.2);
+var mon = box(1, 0.65, 0.08, mat(0x111111, 0.2, 0.8)); mon.position.set(-2, 1.32, -3.5); scene.add(mon);
+
+// Pipes
+function pipe(x, y, z, len, axis){
+  var g = new THREE.CylinderGeometry(0.1, 0.1, len, 8);
+  var m = new THREE.Mesh(g, M.metal);
+  if(axis === 'x') m.rotation.z = Math.PI/2;
+  if(axis === 'z') m.rotation.x = Math.PI/2;
+  m.position.set(x, y, z); scene.add(m);
+}
+pipe(-8, 3.5, -7.9, 14, 'x');  pipe(-8, 3.5, 7.9, 14, 'x');
+pipe(22, 3.5, 0,   10, 'z');   pipe(36, 3.5, -4,   8, 'z');
+pipe(0,  3.5, -23, 14, 'x');   pipe(-20, 3.5, -13, 18, 'z');
+
+// Crates
+function crates(x, z){
+  for(var i = 0; i < 3; i++){
+    var cr = box(1.2, 1.2, 1.2, M.crate); cr.position.set(x, 0.6+i*1.2, z); scene.add(cr);
+    aabb(x, 0.6+i*1.2, z, 1.2, 1.2, 1.2);
+  }
+}
+crates(33, 2); crates(39, 2); crates(38, 10); crates(34, -4);
+
+// Shelves
+[-6, 6].forEach(function(sx){
+  [-21, -25].forEach(function(sz){
+    var sh = box(3, 0.08, 0.8, M.metal); sh.position.set(sx, 2, sz); scene.add(sh);
+    for(var i = 0; i < 3; i++){
+      var b = box(0.6, 0.7, 0.6, mat(Math.random()*0xffffff|0, 0.8));
+      b.position.set(sx - 0.8 + i*0.8, 2.4, sz); scene.add(b);
+    }
+  });
+});
+
+// Posters
+function poster(x, y, z, ry){
+  var p = box(2.2, 3.2, 0.05, mat(0x1a0a2a, 0.9)); p.position.set(x, y, z); p.rotation.y = ry; scene.add(p);
+  var bd = box(0.55, 1.6, 0.06, M.blue);
+  bd.position.set(x + Math.sin(ry)*0.04, y - 0.2, z - Math.cos(ry)*0.04); bd.rotation.y = ry; scene.add(bd);
+  var hd = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 10), M.blue);
+  hd.position.set(x + Math.sin(ry)*0.04, y + 0.9, z - Math.cos(ry)*0.04); scene.add(hd);
+}
+poster(-7, 2.5, 7.85, 0); poster(7, 2.5, 7.85, 0); poster(-8.85, 2.5, 0, Math.PI/2);
+
+// Conveyors
+function conveyor(x, z){
+  var base = box(8, 0.5, 2.5, M.metal); base.position.set(x, 0.25, z); scene.add(base);
+  for(var i = -3; i <= 3; i++){
+    var s = box(0.18, 0.06, 2.3, mat(0x111111, 0.9)); s.position.set(x + i*0.9, 0.52, z); scene.add(s);
+  }
+}
+conveyor(-1, -23); conveyor(-1, -19);
+
+// Blood stains
+[[-5,-3],[-11,-5],[22,-3],[14,-17],[-7,-21]].forEach(function(p){
+  var g = new THREE.CircleGeometry(0.35 + Math.random()*0.3, 10);
+  var s = new THREE.Mesh(g, mat(0x4a0000, 0.95));
+  s.rotation.x = -Math.PI/2; s.position.set(p[0], 0.01, p[1]); scene.add(s);
+});
+
+// Scattered broken toys
+[[3,-4],[8,-2],[-5,-10],[12,-14],[-3,-27],[-18,-10]].forEach(function(p){
+  var colors = [0xff6b6b, 0x6bff6b, 0x6b6bff, 0xffff6b];
+  var t = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.3), mat(colors[Math.floor(Math.random()*4)], 0.7));
+  t.position.set(p[0], 0.25, p[1]);
+  t.rotation.y = Math.random()*Math.PI;
+  t.rotation.z = (Math.random() - 0.5)*0.6;
+  scene.add(t);
+});
+
+// Signs
+function sign(x, y, z, ry){
+  var p = box(3, 0.75, 0.06, mat(0x220033, 0.8)); p.position.set(x, y, z); p.rotation.y = ry; scene.add(p);
+}
+sign(0, 4, 7.85, 0); sign(36, 3.8, -4.85, 0); sign(0, 3.8, -17.85, 0); sign(-24.85, 3.8, 7, Math.PI/2);
+
+/* ══════════ LIGHTING ══════════ */
+var ambient = new THREE.AmbientLight(0x3a2050, 5.0);       scene.add(ambient);
+var lobbyL  = new THREE.PointLight(0xffe0b0, 8, 35);
+lobbyL.position.set(0, 4.5, 0); scene.add(lobbyL);
+var fill1   = new THREE.PointLight(0xffd0a0, 3.0, 28);     fill1.position.set(5,  3.5,  4); scene.add(fill1);
+var fill2   = new THREE.PointLight(0xb0b0ff, 2.5, 26);     fill2.position.set(-6, 3.5, -1); scene.add(fill2);
+var powerL  = new THREE.PointLight(0x00ff88, 0.5, 25);     powerL.position.set(36, 4, 4);   scene.add(powerL);
+var toyL    = new THREE.PointLight(0x4488ff, 2.0, 26);     toyL.position.set(0, 4, -23);    scene.add(toyL);
+var exitL   = new THREE.PointLight(0x00ff44, 0,  14);      exitL.position.set(-25, 3, 7);   scene.add(exitL);
+
+// Hallway / corridor lights so passages are visible (kept minimal for performance)
+[[12.5,4,0],[31,4,0],[2,4,-9.5],[11,4,-17],[-8,4,-18],[-20,4,-1]
+].forEach(function(p){
+  var hl = new THREE.PointLight(0xffa060, 2.2, 22);
+  hl.position.set(p[0], p[1], p[2]); scene.add(hl);
+});
+
+var emergs = [];
+// Emergency lights in every room AND every corridor — red strobes after power on
+[
+  // Lobby
+  [0,4.5,0], [6,4.5,0], [-6,4.5,0], [0,4.5,-6], [0,4.5,6],
+  // Hallway1 & corridors toward power room
+  [22,4.5,0], [22,4.5,-4], [22,4.5,4],
+  [30,4.5,0], [34,4.5,2],
+  // Power room
+  [36,4.5,4], [36,4.5,-4], [36,4.5,10], [36,4.5,-8],
+  // South corridors
+  [2,4.5,-9.5], [13.5,4.5,-19], [11,4.5,-17],
+  // Hallway2
+  [22,4.5,-15],
+  // Toy room
+  [0,4.5,-23], [-6,4.5,-23], [6,4.5,-23],
+  // Vent section & exit corridor
+  [-8,4.5,-18], [-20,4.5,-13], [-20,4.5,-5], [-20,4.5,-0.5],
+  // Exit hall
+  [-20,4.5,7], [-20,4.5,11]
+].forEach(function(p){
+  var el = new THREE.PointLight(0xff1100, 0, 14);
+  el.position.set(p[0],p[1],p[2]); scene.add(el); emergs.push(el);
+});
+
+// Spotlight over desk
+var spot = new THREE.SpotLight(0xfff0cc, 3, 18, Math.PI/7, 0.4, 1.2);
+spot.position.set(-2, 4.8, -3); spot.target.position.set(-2, 0, -3);
+scene.add(spot); scene.add(spot.target);
+
+/* ══════════ FLASHLIGHT ══════════ */
+var flashlightOn = false;
+var flashlight = new THREE.SpotLight(0xffffff, 12, 28, Math.PI/8, 0.18, 1.4);
+flashlight.visible = false;
+// Target sits in front of the light — we update it every frame
+var flashlightTarget = new THREE.Object3D();
+scene.add(flashlightTarget);
+flashlight.target = flashlightTarget;
+camera.add(flashlight);        // attached to camera so it moves with the player
+flashlight.position.set(0.15, -0.1, -0.3); // slight right/down offset (like holding a torch)
+scene.add(camera);             // camera must be in scene for child lights to work
+
+/* ══════════ VHS TAPE ══════════ */
+var vhsG = new THREE.Group();
+vhsG.add(box(1.1, 0.25, 0.7, M.vhs));
+var vhsLabel = box(0.9, 0.2, 0.5, mat(0xcccccc, 0.8)); vhsLabel.position.y = 0.025; vhsG.add(vhsLabel);
+vhsG.position.set(-1.5, 1.15, -3.3); scene.add(vhsG);
+// Beacon glow so player can spot the VHS
+var vhsGlow = new THREE.PointLight(0xffffff, 2, 4);
+vhsGlow.position.set(-1.5, 1.8, -3.3); scene.add(vhsGlow);
+
+/* ══════════ GENERATOR ══════════ */
+var genG = new THREE.Group();
+genG.add(box(2, 2, 1.5, M.metal));
+var genPanel = box(1.8, 1.5, 0.1, mat(0x1a3a1a, 0.7)); genPanel.position.z = 0.76; genG.add(genPanel);
+for(var gr = 0; gr < 3; gr++) for(var gc = 0; gc < 4; gc++){
+  var btn = box(0.2, 0.2, 0.05, mat(gr < 1 ? 0xff0000 : 0x00ff00, 0.5, 0.3));
+  btn.position.set(-0.4 + gc*0.28, 0.4 - gr*0.28, 0.79); genG.add(btn);
+}
+genG.position.set(36, 1, 8); scene.add(genG);
+aabb(36, 1, 8, 2, 2, 1.5);
+var genGlow = new THREE.PointLight(0x00ff88, 2.5, 8);
+genGlow.position.set(36, 3, 8); scene.add(genGlow);
+
+/* ══════════ FLOWER TOY ══════════ */
+var flwG = new THREE.Group();
+var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 8), mat(0x22aa22, 0.7));
+stem.position.y = -0.2; flwG.add(stem);
+var ctr = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), mat(0xffff00, 0.5));
+ctr.position.y = 0.12; flwG.add(ctr);
+for(var fi = 0; fi < 8; fi++){
+  var fa = (fi/8)*Math.PI*2;
+  var pt = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), M.toy);
+  pt.scale.set(1, 0.5, 1); pt.position.set(Math.cos(fa)*0.22, 0.12, Math.sin(fa)*0.22); flwG.add(pt);
+}
+var glass = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.52, 16),
+  new THREE.MeshStandardMaterial({color:0xaaddff, transparent:true, opacity:0.22, roughness:0.1, metalness:0.3}));
+flwG.add(glass);
+flwG.position.set(2, 1, -23); scene.add(flwG);
+var ped = box(0.7, 0.9, 0.7, mat(0x222222, 0.4, 0.6)); ped.position.set(2, 0.45, -23); scene.add(ped);
+var flwGlow = new THREE.PointLight(0xff88ff, 2.5, 6);
+flwGlow.position.set(2, 2.5, -23); scene.add(flwGlow);
+
+/* ══════════ EXIT DOOR ══════════ */
+// Placed just outside the Exit Hall's West wall (x=-25) at z=7
+var exitG = new THREE.Group();
+exitG.add(box(2.2, 3.8, 0.3, M.metal));
+var dp2 = box(1.9, 3.5, 0.14, mat(0x0a3a0a, 0.7)); dp2.position.z = 0.1; exitG.add(dp2);
+var esign = box(1.2, 0.35, 0.08, mat(0x00ff44, 0.5, 0, 0x00ff44, 0.8));
+esign.position.set(0, 2.1, 0.2); exitG.add(esign);
+exitG.position.set(-25.3, 1.9, 7); exitG.rotation.y = Math.PI/2; scene.add(exitG);
+// Pulsing green beacon above the exit door (always on so player can find it in step 3)
+var exitBeacon = new THREE.PointLight(0x00ff44, 0, 8);
+exitBeacon.position.set(-24.5, 4, 7); scene.add(exitBeacon);
+
+/* ══════════ HUGGY WUGGY ══════════ */
+var hugG = new THREE.Group();
+var hBody = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.4, 2.4, 12), M.blue);
+hBody.position.y = 1.2; hugG.add(hBody);
+var hHead = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 14), M.blue);
+hHead.position.y = 2.75; hugG.add(hHead);
+[-0.2, 0.2].forEach(function(ox){
+  var ey = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), mat(0xffffff, 0.3));
+  ey.position.set(ox, 2.8, 0.5); hugG.add(ey);
+  var pu = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), mat(0x111111, 0.1));
+  pu.position.set(ox, 2.8, 0.58); hugG.add(pu);
+});
+var hugSmile = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.04, 8, 16, Math.PI), mat(0xff2222, 0.6));
+hugSmile.position.set(0, 2.52, 0.46); hugSmile.rotation.set(0.2, 0, Math.PI); hugG.add(hugSmile);
+for(var ht = -2; ht <= 2; ht++){
+  var th = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 4), mat(0xffffff, 0.3));
+  th.position.set(ht*0.1, 2.52, 0.5); th.rotation.x = Math.PI; hugG.add(th);
+}
+[-0.7, 0.7].forEach(function(side){
+  var ar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 1.4, 8), M.blue);
+  ar.position.set(side, 1.8, 0); ar.rotation.z = side < 0 ? 0.5 : -0.5; hugG.add(ar);
+  var hnd = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), M.blue);
+  hnd.position.set(side*1.3, 1.3, 0); hugG.add(hnd);
+  for(var ci = 0; ci < 3; ci++){
+    var ca = (ci-1)*0.4;
+    var cl = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.15, 4), mat(0x888888, 0.3, 0.5));
+    cl.position.set(side*1.45 + Math.sin(ca)*0.12, 1.15, Math.cos(ca)*0.12);
+    cl.rotation.x = Math.PI/2 + ca*0.3; hugG.add(cl);
+  }
+});
+[-0.25, 0.25].forEach(function(side){
+  var lg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 1, 8), M.blue);
+  lg.position.set(side, 0.1, 0); hugG.add(lg);
+  var ft = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), mat(0x1a1a1a, 0.9));
+  ft.position.set(side, -0.4, 0.1); hugG.add(ft);
+});
+var hugNose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), mat(0xff5555, 0.5));
+hugNose.position.set(0, 2.72, 0.54); hugG.add(hugNose);
+var hugGlow = new THREE.PointLight(0x4488ff, 0, 7);
+hugGlow.position.set(0, 2, 0); hugG.add(hugGlow);
+// Huggy starts as a visible statue in the lobby (pose frozen, no glow, no movement)
+hugG.position.set(5, 0, 6);
+hugG.rotation.y = Math.PI; // face toward lobby entrance
+hugG.visible = true;
+scene.add(hugG);
+
+/* ══════════ DUST PARTICLES ══════════ */
+var DUST = 500;
+var dGeo = new THREE.BufferGeometry();
+var dPos = new Float32Array(DUST*3);
+var dVel = new Float32Array(DUST*3);
+for(var di = 0; di < DUST; di++){
+  dPos[di*3  ] = (Math.random()-0.5)*60;
+  dPos[di*3+1] = Math.random()*4.5;
+  dPos[di*3+2] = (Math.random()-0.5)*60;
+  dVel[di*3  ] = (Math.random()-0.5)*0.002;
+  dVel[di*3+1] = (Math.random()-0.5)*0.001;
+  dVel[di*3+2] = (Math.random()-0.5)*0.002;
+}
+dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+scene.add(new THREE.Points(dGeo, new THREE.PointsMaterial({
+  color:0xffffff, size:0.045, transparent:true, opacity:0.2
+})));
+
+/* ══════════ PLAYER SETTINGS ══════════ */
+var SPEED   = 5;
+var SPRINT  = 9;
+var stamina = 1;
+var REGEN   = 0.18;
+var DRAIN   = 0.35;
+
+/* ══════════ HUD ELEMENTS ══════════ */
+var msgEl   = document.getElementById('msg');
+var msgT    = document.getElementById('msg-t');
+var msgB    = document.getElementById('msg-b');
+var objEl   = document.getElementById('objective');
+var objTxt  = document.getElementById('obj-text');
+var objArrow = document.getElementById('obj-arrow');
+var objDist  = document.getElementById('obj-dist');
+var stBar   = document.getElementById('stamina-bar');
+var slotR   = document.getElementById('slot-r');
+var intHint = document.getElementById('interact-hint');
+var msgTimer = null;
+
+/* ── Objective targets per step ── */
+var OBJ_POS = [
+  {x:-1.5,  z:-3.3 },   // step 0 – VHS tape
+  {x:36,    z:8    },   // step 1 – generator
+  {x:2,     z:-23  },   // step 2 – flower
+  {x:-25.3, z:7    }    // step 3 – exit door
+];
+
+function showMsg(t, b, dur){
+  msgT.textContent = t;
+  msgB.textContent = b || '';
+  msgEl.style.display = 'block';
+  msgEl.style.opacity = '1';
+  if(msgTimer) clearTimeout(msgTimer);
+  if(dur){
+    msgTimer = setTimeout(function(){
+      msgEl.style.opacity = '0';
+      setTimeout(function(){ msgEl.style.display = 'none'; }, 600);
+    }, dur);
+  }
+}
+function hideMsg(){
+  msgEl.style.opacity = '0';
+  setTimeout(function(){ msgEl.style.display = 'none'; }, 600);
+}
+function setObjective(txt){
+  objTxt.textContent = txt;
+  objEl.style.opacity = '1';
+  setTimeout(function(){ objEl.style.opacity = '0.6'; }, 3500);
+}
+
+/* ══════════ OBJECTIVES ══════════ */
+var objectives = [
+  'Find the VHS tape on the lobby desk',
+  'Restore power at the generator (Power Room)',
+  'Collect the Flower toy (Toy Room)',
+  'Escape through the exit (Exit Hall)'
+];
+
+/* ══════════ INTERACTION ══════════ */
+var REACH = 2.8;
+var inv = { vhs:false, power:false, flower:false };
+
+function dist2D(ax, az, bx, bz){
+  var dx = ax-bx, dz = az-bz;
+  return dx*dx + dz*dz;
+}
+
+function nearbyObject(){
+  var px = camera.position.x, pz = camera.position.z;
+  if(!inv.vhs    && step === 0 && dist2D(px,pz,-1.5,-3.3)    < REACH*REACH) return 'vhs';
+  if(inv.vhs     && step === 1 && dist2D(px,pz,36,8)          < REACH*REACH) return 'gen';
+  if(inv.power   && step === 2 && dist2D(px,pz,2,-23)         < REACH*REACH) return 'flower';
+  if(inv.flower  && step === 3 && dist2D(px,pz,-25.3,7)      < 4.5*4.5) return 'exit';
+  return null;
+}
+
+function tryInteract(){
+  if(!started || paused || dead || won) return;
+  var obj = nearbyObject();
+  if(!obj) return;
+  if(obj === 'vhs'){
+    inv.vhs = true;
+    vhsG.visible = false;
+    vhsGlow.visible = false;
+    slotR.textContent = 'VHS Tape';
+    step = 1;
+    showMsg('VHS Tape Found', 'Head to the Power Room to restore electricity.', 4000);
+    setObjective(objectives[1]);
+    // Huggy stays a statue — does NOT wake yet
+  }
+  else if(obj === 'gen'){
+    inv.power = true;
+    step = 2;
+    powerL.intensity = 4; powerL.distance = 45;
+    genGlow.intensity = 6;
+    emergs.forEach(function(el){ el.intensity = 1.5; });
+    showMsg('Power Restored!', 'Emergency lights activated. Get the Flower toy!', 4000);
+    setObjective(objectives[2]);
+    // Huggy still a statue — does NOT wake yet
+  }
+  else if(obj === 'flower'){
+    inv.flower = true;
+    flwG.visible = false;
+    flwGlow.visible = false;
+    slotR.textContent = 'Pink Flower';
+    step = 3;
+    exitL.intensity = 3;
+    // NOW Huggy wakes — teleport to far corner then chase
+    huggyAwake = true;
+    hugGlow.intensity = 0.5;
+    hugG.position.set(36, 0, 10); // power room far corner — far from player
+    hugG.scale.set(1, 1, 1); // reset statue breathe scale
+    showMsg('🌸 Flower Collected!', '⚠ Huggy is AWAKE! Run to the Exit Hall!', 4500);
+    setObjective(objectives[3]);
+  }
+  else if(obj === 'exit'){
+    triggerWin();
+  }
+}
+
+/* ══════════ HUGGY WUGGY AI ══════════ */
+var huggyAlert = 0;
+var huggyAwake = false;
+var HUGGY_DETECT = 18;
+var HUGGY_KILL   = 1.4;
+
+function updateHuggy(dt){
+  if(!hugG.visible) return;
+
+  // Before VHS pickup: statue pose — no movement, no glow, just stand there
+  if(!huggyAwake){
+    hugGlow.intensity = 0;
+    // Subtle statue breathing — very slight scale pulse so it feels eerie
+    var breathe = 1 + Math.sin(Date.now() * 0.0008) * 0.004;
+    hugG.scale.set(breathe, breathe, breathe);
+    return;
+  }
+
+  var pp = camera.position;
+  var hp = hugG.position;
+  var dx = pp.x - hp.x, dz = pp.z - hp.z;
+  var dist = Math.sqrt(dx*dx + dz*dz);
+
+  if(dist < HUGGY_DETECT || huggyAlert > 0){
+    huggyAlert = Math.min(huggyAlert + dt*1.2, 1);
+  } else {
+    huggyAlert = Math.max(huggyAlert - dt*0.4, 0);
+  }
+
+  hugGlow.intensity = huggyAlert * 3;
+  var speed = 2 + huggyAlert * 7;
+
+  // Face player
+  if(dist > 0.5) hugG.rotation.y = Math.atan2(dx, dz);
+
+  // Chase
+  if(huggyAlert > 0.05 && dist > HUGGY_KILL){
+    hp.x += (dx/dist) * speed * dt;
+    hp.z += (dz/dist) * speed * dt;
+  }
+
+  // Bob animation
+  hp.y = Math.sin(Date.now()*0.006) * 0.06 * (huggyAlert + 0.2);
+
+  // Catch player
+  if(dist < HUGGY_KILL) triggerDead();
+}
+
+/* ══════════ STAMINA ══════════ */
+function updateStamina(dt, sprinting){
+  if(sprinting && stamina > 0){
+    stamina = Math.max(0, stamina - DRAIN*dt);
+  } else {
+    stamina = Math.min(1, stamina + REGEN*dt);
+  }
+  stBar.style.width = (stamina*100) + '%';
+  stBar.style.background = stamina < 0.2
+    ? 'linear-gradient(90deg,#ef4444,#fca5a5)'
+    : 'linear-gradient(90deg,#22c55e,#86efac)';
+}
+
+/* ══════════ COLLISION ══════════ */
+function collide(pos, radius){
+  var x = pos.x, y = pos.y, z = pos.z;
+  for(var i = 0; i < walls.length; i++){
+    var w = walls[i];
+    if(x > w.minX-radius && x < w.maxX+radius &&
+       y > w.minY-radius && y < w.maxY+radius &&
+       z > w.minZ-radius && z < w.maxZ+radius){
+      // closest point on box to sphere center
+      var cx2 = Math.max(w.minX, Math.min(w.maxX, x));
+      var cy2 = Math.max(w.minY, Math.min(w.maxY, y));
+      var cz2 = Math.max(w.minZ, Math.min(w.maxZ, z));
+      var dx = x-cx2, dy = y-cy2, dz2 = z-cz2;
+      var dist = Math.sqrt(dx*dx + dy*dy + dz2*dz2);
+      if(dist < radius && dist > 0.0001){
+        var push = radius - dist;
+        pos.x += (dx/dist)*push;
+        pos.y += (dy/dist)*push;
+        pos.z += (dz2/dist)*push;
+        x = pos.x; y = pos.y; z = pos.z;
+      }
+    }
+  }
+}
+
+/* ══════════ JUMPSCARE ══════════ */
+function playScream(){
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    // Layer 1: low growl
+    var osc1 = ctx.createOscillator();
+    var g1   = ctx.createGain();
+    osc1.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(80, ctx.currentTime);
+    osc1.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.8);
+    g1.gain.setValueAtTime(1.2, ctx.currentTime);
+    g1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
+    osc1.connect(g1); g1.connect(ctx.destination);
+    osc1.start(); osc1.stop(ctx.currentTime + 0.9);
+    // Layer 2: high shriek
+    var osc2 = ctx.createOscillator();
+    var g2   = ctx.createGain();
+    osc2.type = 'square';
+    osc2.frequency.setValueAtTime(900, ctx.currentTime);
+    osc2.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.6);
+    g2.gain.setValueAtTime(0.7, ctx.currentTime);
+    g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+    osc2.connect(g2); g2.connect(ctx.destination);
+    osc2.start(); osc2.stop(ctx.currentTime + 0.7);
+    // Layer 3: noise burst
+    var bufLen = ctx.sampleRate * 0.4;
+    var buf    = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    var data   = buf.getChannelData(0);
+    for(var ni = 0; ni < bufLen; ni++) data[ni] = (Math.random()*2-1);
+    var noise  = ctx.createBufferSource();
+    var gn     = ctx.createGain();
+    noise.buffer = buf;
+    gn.gain.setValueAtTime(0.5, ctx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    noise.connect(gn); gn.connect(ctx.destination);
+    noise.start(); noise.stop(ctx.currentTime + 0.4);
+  } catch(e){}
+}
+
+/* ══════════ DEATH / WIN ══════════ */
+function triggerDead(){
+  if(dead || won) return;
+  dead = true;
+  if(document.exitPointerLock) document.exitPointerLock();
+
+  // Screen shake
+  canvas.style.animation = 'shake 0.5s ease-out';
+  setTimeout(function(){ canvas.style.animation = ''; }, 500);
+
+  // Play scream sound
+  playScream();
+
+  // Show jumpscare face
+  var jsEl    = document.getElementById('jumpscare');
+  var flashEl = document.getElementById('js-flash');
+  jsEl.style.display    = 'flex';
+  flashEl.style.display = 'block';
+  // Reset animations
+  jsEl.querySelector('#jumpscare-face').style.animation = 'none';
+  void jsEl.querySelector('#jumpscare-face').offsetWidth; // reflow
+  jsEl.querySelector('#jumpscare-face').style.animation = '';
+  flashEl.style.animation = 'none';
+  void flashEl.offsetWidth;
+  flashEl.style.animation = '';
+
+  // After jumpscare, show dead screen
+  setTimeout(function(){
+    jsEl.style.display = 'none';
+    document.getElementById('dead').style.display = 'flex';
+  }, 1800);
+}
+function triggerWin(){
+  if(dead || won) return;
+  won = true;
+  if(document.exitPointerLock) document.exitPointerLock();
+  document.getElementById('win').style.display = 'flex';
+}
+
+/* ══════════ RESIZE ══════════ */
+window.addEventListener('resize', function(){
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ══════════ START ══════════ */
+document.getElementById('start-btn').addEventListener('click', function(){
+  document.getElementById('intro').style.display = 'none';
+  started = true;
+  clock.start();
+  setObjective(objectives[0]);
+  showMsg('Welcome Back, Employee', 'Find the VHS tape on the lobby desk.', 5000);
+  renderer.render(scene, camera); // first frame
+});
+
+/* ══════════ GAME LOOP ══════════ */
+// Pre-allocated vectors — reused every frame, no GC pressure
+var _fwd   = new THREE.Vector3();
+var _right = new THREE.Vector3();
+var _move  = new THREE.Vector3();
+var _flDir = new THREE.Vector3();
+
+function animate(){
+  requestAnimationFrame(animate);
+
+  // Always render (so intro screen / death screens look right)
+  if(!started || dead || won){
+    renderer.render(scene, camera);
+    return;
+  }
+  if(paused){
+    renderer.render(scene, camera);
+    return;
+  }
+
+  var dt = Math.min(clock.getDelta(), 0.05);
+  var t  = clock.getElapsedTime();
+
+  /* ── Camera rotation ── */
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+
+  /* ── Flashlight target (world pos in front of camera) ── */
+  if(flashlightOn){
+    _flDir.set(0, 0, -1).applyEuler(camera.rotation);
+    flashlightTarget.position.copy(camera.position).addScaledVector(_flDir, 10);
+  }
+
+  /* ── Movement ── */
+  var sprinting = (keys['ShiftLeft'] || keys['ShiftRight']) && stamina > 0;
+  var spd = (sprinting ? SPRINT : SPEED) * dt;
+
+  _fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+  _right.set( Math.cos(yaw), 0, -Math.sin(yaw));
+  _move.set(0, 0, 0);
+  var moved = false;
+
+  if(keys['KeyW'] || keys['ArrowUp'])    { _move.add(_fwd);   moved = true; }
+  if(keys['KeyS'] || keys['ArrowDown'])  { _move.sub(_fwd);   moved = true; }
+  if(keys['KeyA'] || keys['ArrowLeft'])  { _move.sub(_right); moved = true; }
+  if(keys['KeyD'] || keys['ArrowRight']) { _move.add(_right); moved = true; }
+
+  if(moved){
+    _move.normalize().multiplyScalar(spd);
+    camera.position.add(_move);
+    collide(camera.position, 0.45);
+  }
+  camera.position.y = 1.7; // lock to ground
+
+  // ── Hard world boundary — tight clamp matching actual room extents ──
+  camera.position.x = Math.max(-25.0, Math.min(41.0, camera.position.x));
+  camera.position.z = Math.max(-29.0, Math.min(12.0, camera.position.z));
+
+  // ── Zone guards: block cross-room shortcuts through void areas ──
+  // If player is east of the lobby east wall (x>9) they must be inside a corridor/room
+  // Guard: north of lobby (z < -8) only allowed if x is in lobby/south corridor range
+  if(camera.position.z > 2 && camera.position.z < 12){
+    // Exit hall zone: x must be in [-25, -15]
+    camera.position.x = Math.max(-25.0, Math.min(-15.0, camera.position.x));
+  }
+  if(camera.position.x > 14 && camera.position.x < 28){
+    // Hallway1 / Hallway2 vertical strip — z allowed [-20, 5]
+    camera.position.z = Math.max(-20.0, Math.min(5.0, camera.position.z));
+  }
+  if(camera.position.x > 28){
+    // Power room side — z must be in [-5, 14]
+    camera.position.z = Math.max(-5.0, Math.min(14.0, camera.position.z));
+  }
+  if(camera.position.z < -17 && camera.position.x < -4){
+    // Vent / toy room west — x must be in [-25, -10]
+    camera.position.x = Math.max(-25.0, Math.min(-10.0, camera.position.x));
+  }
+
+  updateStamina(dt, sprinting && moved);
+  updateHuggy(dt);
+
+  /* ── Dust animation ── */
+  var dp = dGeo.attributes.position.array;
+  for(var di = 0; di < DUST; di++){
+    dp[di*3  ] += dVel[di*3  ];
+    dp[di*3+1] += dVel[di*3+1];
+    dp[di*3+2] += dVel[di*3+2];
+    if(dp[di*3+1] < 0   || dp[di*3+1] > 4.5) dVel[di*3+1] *= -1;
+    if(Math.abs(dp[di*3  ]) > 30)             dVel[di*3  ] *= -1;
+    if(Math.abs(dp[di*3+2]) > 30)             dVel[di*3+2] *= -1;
+  }
+  dGeo.attributes.position.needsUpdate = true;
+
+  /* ── Flower rotation ── */
+  if(flwG.visible) flwG.rotation.y += dt * 0.6;
+
+  /* ── Item beacon pulses ── */
+  if(vhsGlow.visible) vhsGlow.intensity = 1.5 + Math.sin(t*5)*0.5;
+  if(flwGlow.visible) flwGlow.intensity  = 2.0 + Math.sin(t*4)*0.8;
+  if(step === 1) genGlow.intensity = 2.0 + Math.sin(t*3)*0.8;
+
+  /* ── Lobby light flicker ── */
+  lobbyL.intensity = 5.5 + Math.sin(t*1.7)*0.6 + Math.sin(t*11)*0.15;
+
+  /* ── Emergency pulse (after power on) ── */
+  if(step >= 2){
+    var pulse = 0.8 + Math.sin(t*3)*0.7;
+    emergs.forEach(function(el){ el.intensity = pulse; });
+  }
+
+  /* ── Exit beacon pulse (after flower collected) ── */
+  if(step === 3){
+    exitBeacon.intensity = 1.5 + Math.sin(t*4)*1.0;
+  }
+
+  /* ── Objective arrow ── */
+  if(step <= 3){
+    var tgt = OBJ_POS[step];
+    var adx = tgt.x - camera.position.x;
+    var adz = tgt.z - camera.position.z;
+    var adist = Math.sqrt(adx*adx + adz*adz);
+    // world angle to target, then subtract player yaw so arrow is relative to view
+    var worldAngle = Math.atan2(adx, adz);  // atan2(x,z) matches yaw convention
+    var relAngle = worldAngle - yaw;
+    objArrow.style.transform = 'rotate(' + (-relAngle * 180 / Math.PI) + 'deg)';
+    objDist.textContent = adist > 2 ? Math.round(adist) + 'm away' : 'Right here!';
+  }
+
+  /* ── Interact hint ── */
+  var near = nearbyObject();
+  if(near){
+    var labels = {
+      vhs:    '[E] Pick up VHS Tape',
+      gen:    '[E] Restore Power',
+      flower: '[E] Take the Flower',
+      exit:   '[E] Escape the Factory!'
+    };
+    intHint.textContent = labels[near] || '[E] Interact';
+    intHint.style.display = 'block';
+  } else {
+    intHint.style.display = 'none';
+  }
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+})();
+</script>
+
+</body>
+</html>
