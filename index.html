@@ -149,6 +149,27 @@
       background:rgba(0,0,0,0.55);color:#ffd700;padding:4px 14px;border-radius:10px;
       font-size:11px;white-space:nowrap;pointer-events:none;letter-spacing:.5px;}
 
+    /* ── GRABPACK HUD ── */
+    #grabpack-hud{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);
+      display:flex;gap:22px;align-items:flex-end;pointer-events:none;}
+    .gp-hand{display:flex;flex-direction:column;align-items:center;gap:4px;}
+    .gp-icon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;
+      justify-content:center;font-size:18px;border:2px solid rgba(255,255,255,0.2);
+      transition:box-shadow .15s,transform .1s;}
+    .gp-icon.blue{background:rgba(29,78,216,0.7);box-shadow:0 0 12px rgba(59,130,246,0.5);}
+    .gp-icon.red {background:rgba(185,28,28,0.7);box-shadow:0 0 12px rgba(239,68,68,0.5);}
+    .gp-icon.firing{transform:scale(1.2);}
+    .gp-icon.blue.firing{box-shadow:0 0 28px rgba(59,130,246,1);}
+    .gp-icon.red.firing {box-shadow:0 0 28px rgba(239,68,68,1);}
+    .gp-label{font-size:9px;color:#666;letter-spacing:1px;text-transform:uppercase;}
+    .gp-label.active{color:#93c5fd;}
+    .gp-label.active.red{color:#fca5a5;}
+    /* Beam flash on screen centre */
+    #grab-flash{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;
+      transition:opacity .08s;}
+    #grab-flash.blue-flash{background:radial-gradient(ellipse at center,rgba(59,130,246,0.18) 0%,transparent 70%);}
+    #grab-flash.red-flash {background:radial-gradient(ellipse at center,rgba(239,68,68,0.18) 0%,transparent 70%);}
+
     /* Huggy alert indicator */
     #huggy-alert{position:absolute;top:50%;left:50%;transform:translate(-50%,60px);
       font-size:11px;color:#ff4444;letter-spacing:1px;text-transform:uppercase;
@@ -208,9 +229,16 @@
     .ch-card-2 .ch-title{color:#4ade80;}
     .ch-card-2 .ch-btn{background:linear-gradient(135deg,#22c55e,#15803d);
       color:#fff;box-shadow:0 0 20px rgba(34,197,94,0.45);}
+    .ch-card-3{background:linear-gradient(160deg,#1a0010 0%,#0a0008 100%);
+      box-shadow:0 0 40px rgba(160,0,80,0.2);}
+    .ch-card-3:hover{box-shadow:0 0 60px rgba(220,40,120,0.45);}
+    .ch-card-3 .ch-title{color:#f472b6;}
+    .ch-card-3 .ch-btn{background:linear-gradient(135deg,#db2777,#7c2d55);
+      color:#fff;box-shadow:0 0 20px rgba(219,39,119,0.5);}
     .ch-card .ch-badge{position:absolute;top:14px;right:14px;font-size:10px;
       padding:3px 9px;border-radius:20px;letter-spacing:1px;font-weight:bold;}
     .ch-badge-new{background:rgba(34,197,94,0.2);color:#4ade80;border:1px solid rgba(74,222,128,0.3);}
+    .ch-badge-hot{background:rgba(219,39,119,0.2);color:#f472b6;border:1px solid rgba(244,114,182,0.35);}
     .ch-badge-done{background:rgba(167,139,250,0.15);color:#a78bfa;border:1px solid rgba(167,139,250,0.3);}
     .mm-footer{font-size:11px;color:#333;letter-spacing:2px;text-transform:uppercase;}
     .mm-bg-huggy{position:absolute;bottom:-60px;right:-40px;font-size:340px;opacity:0.04;
@@ -251,8 +279,16 @@
       <div class="ch-desc">Descend into the Underground Lab.<br>Find the Game Station key &middot; Solve the puzzle<br>Survive Mommy Long Legs.</div>
       <button class="ch-btn" id="play-ch2">&#9654;&nbsp; Play Chapter 2</button>
     </div>
+    <!-- Chapter 3 -->
+    <div class="ch-card ch-card-3">
+      <div class="ch-badge ch-badge-hot">HOT</div>
+      <div class="ch-num">Chapter 3</div>
+      <div class="ch-title">&#128584; Hour of Joy</div>
+      <div class="ch-desc">Playcare Orphanage awaits in the deep.<br>Collect 3 toy parts &middot; Rebuild the toy<br>Don&apos;t breathe the red gas &mdash; CatNap is watching.</div>
+      <button class="ch-btn" id="play-ch3">&#9654;&nbsp; Play Chapter 3</button>
+    </div>
   </div>
-  <div class="mm-footer">&#9644; Use W A S D to move &nbsp;&middot;&nbsp; Mouse to look &nbsp;&middot;&nbsp; E to interact &nbsp;&middot;&nbsp; F for flashlight &#9644;</div>
+  <div class="mm-footer">&#9644; W A S D to move &nbsp;&middot;&nbsp; Mouse to look &nbsp;&middot;&nbsp; E to interact &nbsp;&middot;&nbsp; F flashlight &nbsp;&middot;&nbsp; <span style="color:#3b82f6;">LMB</span> Blue Grab &nbsp;&middot;&nbsp; <span style="color:#ef4444;">RMB</span> Red Grab &#9644;</div>
 </div>
 
 <!-- ─── CHAPTER 1 INTRO ─── -->
@@ -267,6 +303,7 @@
     <span>W A S D</span> &mdash; Move &nbsp;&nbsp;&nbsp; <span>Mouse</span> &mdash; Look<br>
     <span>E</span> &mdash; Interact &nbsp;&nbsp;&nbsp; <span>Shift</span> &mdash; Sprint<br>
     <span>F</span> &mdash; Flashlight &nbsp;&nbsp;&nbsp; <span>Esc</span> &mdash; Pause<br>
+    <span style="color:#3b82f6;">LMB</span> &mdash; Blue Grabpack hand &nbsp;&nbsp;&nbsp; <span style="color:#ef4444;">RMB</span> &mdash; Red Grabpack hand<br>
     <div class="hint">Click the game area to capture the mouse cursor</div>
   </div>
   <button id="start-btn">&#9654;&nbsp; ENTER FACTORY</button>
@@ -335,12 +372,32 @@
     <div id="fear-bar"></div>
     <div id="fear-label">FEAR</div>
   </div>
+  <!-- Gas meter — Chapter 3 only -->
+  <div id="gas-wrap" style="position:absolute;bottom:78px;left:50%;transform:translateX(-50%);
+    width:220px;background:rgba(0,0,0,0.55);border-radius:6px;
+    border:1px solid rgba(200,0,50,0.3);overflow:hidden;display:none;">
+    <div id="gas-bar" style="height:6px;background:linear-gradient(90deg,#8b0000,#ff0033);width:0%;transition:width .15s;"></div>
+    <div style="font-size:9px;color:#933;text-align:center;padding:2px 0 3px;letter-spacing:1px;">&#128584; RED GAS</div>
+  </div>
   <div id="flashlight-hint">&#128294; [F] Flashlight: OFF</div>
+  <!-- GRABPACK HUD -->
+  <div id="grabpack-hud">
+    <div class="gp-hand">
+      <div class="gp-icon blue" id="gp-blue">&#129307;</div>
+      <div class="gp-label" id="gp-blue-lbl">LMB · Blue</div>
+    </div>
+    <div class="gp-hand">
+      <div class="gp-icon red" id="gp-red">&#129307;</div>
+      <div class="gp-label" id="gp-red-lbl">RMB · Red</div>
+    </div>
+  </div>
   <div id="inv">
-    <div class="slot"><span>&#129309;</span><small>Left</small></div>
+    <div class="slot"><span>&#127744;</span><small>Grabpack</small></div>
+    <div class="slot" id="slot-parts" style="display:none;"><span id="slot-parts-count">0/3</span><small>Toy Parts</small></div>
     <div class="slot hi" id="slot-wrap"><span id="slot-r">Empty</span><small>Right Hand</small></div>
   </div>
 </div>
+<div id="grab-flash"></div>
 
 <div id="msg"><h2 id="msg-t"></h2><p id="msg-b"></p></div>
 <div id="dead">
@@ -398,6 +455,72 @@
   </div>
 </div>
 
+<!-- ─── CHAPTER 3 INTRO ─── -->
+<div id="intro3" style="display:none;position:fixed;inset:0;z-index:200;
+  background:radial-gradient(ellipse at 50% 40%,#180010 0%,#000 100%);
+  flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;text-align:center;padding:20px;">
+  <div style="font-size:13px;color:#9d174d;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;">Chapter 3</div>
+  <h1 style="font-size:52px;font-weight:900;color:#f472b6;letter-spacing:4px;margin-bottom:6px;
+    text-shadow:0 0 40px #be185d,0 0 80px #9d174d;">HOUR OF JOY</h1>
+  <h2 style="font-size:18px;color:#fda4af;margin-bottom:10px;">Playcare Orphanage &mdash; Nightmare Wing</h2>
+  <p style="color:#666;font-size:13px;max-width:520px;line-height:1.9;margin-bottom:22px;">
+    Deep beneath Playcare, the children&apos;s ward has been claimed by something ancient.<br>
+    Find <strong style="color:#f472b6">3 toy parts</strong> and rebuild the Prototype toy to unlock the exit.<br>
+    <em style="color:#444;font-size:12px;">CatNap fills the halls with red gas&hellip; don&apos;t fall asleep.</em>
+  </p>
+  <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);
+    border-radius:14px;padding:16px 28px;font-size:13px;color:#bbb;text-align:left;
+    margin-bottom:28px;line-height:2.2;min-width:320px;">
+    <span style="color:#f472b6;font-weight:bold;">W A S D</span> &mdash; Move &nbsp;&nbsp;&nbsp;
+    <span style="color:#f472b6;font-weight:bold;">Mouse</span> &mdash; Look<br>
+    <span style="color:#f472b6;font-weight:bold;">E</span> &mdash; Interact &nbsp;&nbsp;&nbsp;
+    <span style="color:#f472b6;font-weight:bold;">Shift</span> &mdash; Sprint (escapes gas)<br>
+    <span style="color:#f472b6;font-weight:bold;">F</span> &mdash; Flashlight &nbsp;&nbsp;&nbsp;
+    <span style="color:#f472b6;font-weight:bold;">Esc</span> &mdash; Pause<br>
+    <div style="font-size:11px;color:#444;margin-top:6px;">&#128584; Avoid the red gas clouds or your fear fills instantly</div>
+  </div>
+  <button id="start-btn3" style="padding:14px 52px;font-size:20px;font-weight:bold;letter-spacing:2px;
+    background:linear-gradient(135deg,#db2777,#7c2d55);color:#fff;border:none;
+    border-radius:50px;cursor:pointer;box-shadow:0 0 32px rgba(219,39,119,0.55);
+    transition:transform .15s,box-shadow .15s;"
+    onmouseover="this.style.transform='scale(1.07)'"
+    onmouseout="this.style.transform=''">
+    &#9654;&nbsp; ENTER THE NIGHTMARE
+  </button>
+</div>
+
+<!-- CHAPTER 3 DEATH SCREEN -->
+<div id="dead3" style="position:fixed;inset:0;z-index:300;display:none;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;color:#fff;
+  background:rgba(60,0,30,0.97);">
+  <h1 style="font-size:64px;text-shadow:0 0 40px #f472b6;letter-spacing:2px;">&#128584; ASLEEP</h1>
+  <p style="font-size:16px;color:#ddd;margin:14px 0 26px;max-width:420px;line-height:1.7;">
+    The red gas took hold&hellip;<br>CatNap dragged you into his eternal dream.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button onclick="location.reload()" style="padding:12px 36px;font-size:17px;font-weight:bold;
+      background:#fff;color:#111;border:none;border-radius:10px;cursor:pointer;">&#8635;&nbsp; Try Again</button>
+    <button onclick="showMainMenu()" style="padding:12px 36px;font-size:17px;font-weight:bold;
+      background:#333;color:#ccc;border:none;border-radius:10px;cursor:pointer;">&#127968;&nbsp; Main Menu</button>
+  </div>
+</div>
+
+<!-- CHAPTER 3 WIN SCREEN -->
+<div id="win3" style="position:fixed;inset:0;z-index:300;display:none;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;color:#fff;
+  background:radial-gradient(ellipse at center,#1a0018 0%,#000 100%);">
+  <h1 style="font-size:54px;color:#f472b6;text-shadow:0 0 36px #be185d;letter-spacing:2px;">&#9733; AWAKENED!</h1>
+  <p style="font-size:16px;color:#ddd;margin:14px 0 26px;max-width:440px;line-height:1.7;">
+    You rebuilt the Prototype toy and shattered CatNap&apos;s dream.<br>
+    Playcare is quiet once more. You made it out alive.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button onclick="location.reload()" style="padding:12px 36px;font-size:17px;font-weight:bold;
+      background:#fff;color:#111;border:none;border-radius:10px;cursor:pointer;">&#9654;&nbsp; Play Again</button>
+    <button onclick="showMainMenu()" style="padding:12px 36px;font-size:17px;font-weight:bold;
+      background:#333;color:#ccc;border:none;border-radius:10px;cursor:pointer;">&#127968;&nbsp; Main Menu</button>
+  </div>
+</div>
+
 <!-- PAUSE OVERLAY -->
 <div id="pause">
   <h1>&#9646;&#9646; PAUSED</h1>
@@ -419,12 +542,10 @@
 <script>
 // Global accessible main-menu toggle (called from onclick attributes)
 function showMainMenu(){
-  // Hide all overlays
-  ['dead','win','dead2','win2','pause'].forEach(function(id){
+  ['dead','win','dead2','win2','dead3','win3','pause'].forEach(function(id){
     var el = document.getElementById(id);
     if(el) el.style.display = 'none';
   });
-  // Reload to reset state cleanly
   location.reload();
 }
 </script>
@@ -587,6 +708,7 @@ document.addEventListener('keydown', function(e){
   if(e.code === 'KeyE'){
     if(currentChapter === 1) tryInteract();
     else if(currentChapter === 2) tryInteractCh2();
+    else if(currentChapter === 3) tryInteractCh3();
   }
 });
 document.addEventListener('keyup', function(e){ keys[e.code] = false; });
@@ -599,10 +721,22 @@ document.addEventListener('pointerlockchange', function(){
   var h = document.getElementById('mouse-hint');
   if(h) h.style.opacity = locked ? '0' : '1';
 });
-canvas.addEventListener('mousedown', function(){
+canvas.addEventListener('mousedown', function(e){
   mbDown = true;
-  if(started && !dead && !won) canvas.requestPointerLock();
+  if(started && !dead && !won){
+    if(!locked){
+      // First click just locks the pointer — don't fire the grab
+      canvas.requestPointerLock();
+    } else {
+      // Already locked — fire the appropriate grab hand
+      if(e.button === 0) fireGrab('blue');
+      if(e.button === 2) fireGrab('red');
+    }
+  } else {
+    canvas.requestPointerLock();
+  }
 });
+canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 document.addEventListener('mouseup',   function(){ mbDown = false; });
 document.addEventListener('mousemove', function(e){
   if(!started || paused || dead || won) return;
@@ -1031,6 +1165,194 @@ camera.add(flashlight);        // attached to camera so it moves with the player
 flashlight.position.set(0.15, -0.1, -0.3); // slight right/down offset (like holding a torch)
 scene.add(camera);             // camera must be in scene for child lights to work
 
+/* ══════════ GRABPACK VIEW MODEL ══════════ */
+// Two arms visible at bottom of screen, attached to camera
+var grabpackG = new THREE.Group();
+
+// Shared materials
+var gpBlueMat = new THREE.MeshStandardMaterial({color:0x1d4ed8, roughness:0.3, metalness:0.7,
+  emissive:0x1d4ed8, emissiveIntensity:0.25});
+var gpRedMat  = new THREE.MeshStandardMaterial({color:0xb91c1c, roughness:0.3, metalness:0.7,
+  emissive:0xb91c1c, emissiveIntensity:0.25});
+var gpHandMat = new THREE.MeshStandardMaterial({color:0xd4a76a, roughness:0.6});
+var gpTubeMat = new THREE.MeshStandardMaterial({color:0x1e293b, roughness:0.4, metalness:0.9});
+
+function makeArm(side, color){
+  // side: -1=left(blue), +1=right(red)
+  var g = new THREE.Group();
+  // Forearm tube
+  var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.055,0.52,10), gpTubeMat.clone());
+  arm.rotation.x = Math.PI/2;
+  arm.position.set(0, 0, -0.22);
+  g.add(arm);
+  // Hand/glove
+  var hand = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.10,0.13), color);
+  hand.position.set(0, 0, -0.51);
+  g.add(hand);
+  // Colour band on arm
+  var band = new THREE.Mesh(new THREE.CylinderGeometry(0.058,0.058,0.07,10),
+    new THREE.MeshStandardMaterial({color: side<0?0x3b82f6:0xef4444,
+      emissive: side<0?0x3b82f6:0xef4444, emissiveIntensity:0.8}));
+  band.rotation.x = Math.PI/2;
+  band.position.set(0, 0, -0.05);
+  g.add(band);
+  // Nozzle tip
+  var nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.040,0.06,8),
+    new THREE.MeshStandardMaterial({color: side<0?0x93c5fd:0xfca5a5,
+      emissive: side<0?0x60a5fa:0xf87171, emissiveIntensity:1.2}));
+  nozzle.rotation.x = Math.PI/2;
+  nozzle.position.set(0, 0, -0.575);
+  g.add(nozzle);
+  // Position: lower corners of camera view
+  g.position.set(side*0.38, -0.30, -0.55);
+  g.rotation.set(0.15, side*-0.18, 0);
+  return g;
+}
+
+var gpLeftArm  = makeArm(-1, gpBlueMat);
+var gpRightArm = makeArm( 1, gpRedMat);
+grabpackG.add(gpLeftArm);
+grabpackG.add(gpRightArm);
+camera.add(grabpackG);
+
+// Beam lines (extend from nozzle tip toward target when fired)
+var gpBeamGeo   = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,0,-8)]);
+var gpBlueLine  = new THREE.Line(gpBeamGeo.clone(),
+  new THREE.LineBasicMaterial({color:0x60a5fa, transparent:true, opacity:0.0}));
+var gpRedLine   = new THREE.Line(gpBeamGeo.clone(),
+  new THREE.LineBasicMaterial({color:0xf87171, transparent:true, opacity:0.0}));
+camera.add(gpBlueLine); camera.add(gpRedLine);
+gpBlueLine.position.set(-0.38, -0.30, 0);
+gpRedLine.position.set(  0.38, -0.30, 0);
+
+// Grab state
+var gpBlueActive = false, gpRedActive  = false;
+var gpBlueTimer  = 0,     gpRedTimer   = 0;
+var GP_REACH     = 9;     // max grab distance
+var gpForceInteract = false; // set true during grab so distance check is bypassed
+var gpRaycaster  = new THREE.Raycaster();
+
+// Grab targets registry — populated per-chapter
+var grabTargets = [];  // {mesh, onGrab(hand), chapter}
+
+function registerGrabTarget(mesh, onGrab, chapter){
+  grabTargets.push({mesh:mesh, onGrab:onGrab, chapter:chapter||0});
+}
+
+function fireGrab(hand){
+  if(!started || paused || dead || won) return;
+  var isBlue = (hand === 'blue');
+  if(isBlue){ gpBlueActive = true; gpBlueTimer = 0.35; }
+  else       { gpRedActive  = true; gpRedTimer  = 0.35; }
+
+  // Visual flash
+  var flashEl = document.getElementById('grab-flash');
+  flashEl.className = isBlue ? 'blue-flash' : 'red-flash';
+  flashEl.style.opacity = '1';
+  setTimeout(function(){ flashEl.style.opacity='0'; }, 120);
+  var iconEl = document.getElementById(isBlue?'gp-blue':'gp-red');
+  iconEl.classList.add('firing');
+  setTimeout(function(){ iconEl.classList.remove('firing'); }, 200);
+
+  // Beam opacity flash
+  var line = isBlue ? gpBlueLine : gpRedLine;
+  line.material.opacity = 0.85;
+  setTimeout(function(){ line.material.opacity = 0.0; }, 220);
+
+  // Raycast from camera centre
+  gpRaycaster.setFromCamera({x:0,y:0}, camera);
+  var hits = gpRaycaster.intersectObjects(
+    grabTargets.filter(function(t){ return t.chapter===0||t.chapter===currentChapter; })
+               .map(function(t){ return t.mesh; }), true);
+
+  if(hits.length && hits[0].distance <= GP_REACH){
+    var hitMesh = hits[0].object;
+    var target = grabTargets.find(function(t){
+      return t.mesh === hitMesh || (hitMesh.parent && t.mesh === hitMesh.parent);
+    });
+    if(target){
+      playGrabSound(isBlue);
+      gpForceInteract = true;
+      target.onGrab(hand);
+      gpForceInteract = false;
+      // Pulse the hit item
+      var orig = hitMesh.material ? hitMesh.material.emissiveIntensity : 0;
+      if(hitMesh.material && hitMesh.material.emissive){
+        hitMesh.material.emissiveIntensity = 3;
+        setTimeout(function(){ if(hitMesh.material) hitMesh.material.emissiveIntensity = orig; }, 300);
+      }
+    }
+  } else {
+    // Miss — small audio tick
+    playGrabMiss(isBlue);
+  }
+}
+
+function playGrabSound(isBlue){
+  try{
+    var ctx = getAudio();
+    var buf = ctx.createBuffer(1, ctx.sampleRate*0.12, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    var freq = isBlue ? 420 : 280;
+    for(var i=0;i<d.length;i++)
+      d[i] = Math.sin(i/ctx.sampleRate*2*Math.PI*freq)*Math.exp(-i/(ctx.sampleRate*0.05))*0.5;
+    var src=ctx.createBufferSource(); src.buffer=buf;
+    var g=ctx.createGain(); g.gain.value=0.45;
+    src.connect(g); g.connect(ctx.destination); src.start();
+  }catch(e){}
+}
+function playPickupChime(){
+  // Ascending chime — played on item collection
+  try{
+    var ctx = getAudio();
+    [523, 659, 784].forEach(function(hz, i){
+      var osc = ctx.createOscillator();
+      var g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = hz;
+      g.gain.setValueAtTime(0, ctx.currentTime + i*0.08);
+      g.gain.linearRampToValueAtTime(0.25, ctx.currentTime + i*0.08 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i*0.08 + 0.22);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(ctx.currentTime + i*0.08);
+      osc.stop(ctx.currentTime + i*0.08 + 0.25);
+    });
+  }catch(e){}
+}
+function playGrabMiss(isBlue){
+  try{
+    var ctx = getAudio();
+    var buf = ctx.createBuffer(1, ctx.sampleRate*0.06, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    for(var i=0;i<d.length;i++)
+      d[i]=(Math.random()*2-1)*Math.exp(-i/(ctx.sampleRate*0.02))*0.15;
+    var src=ctx.createBufferSource(); src.buffer=buf;
+    src.connect(ctx.destination); src.start();
+  }catch(e){}
+}
+
+// Animate arm bob & beam fade each frame (called from animate())
+function updateGrabpack(dt, t){
+  if(!started) return;
+  // Arm idle bob
+  gpLeftArm.position.y  = -0.30 + Math.sin(t*1.8)*0.007;
+  gpRightArm.position.y = -0.30 + Math.sin(t*1.8+1)*0.007;
+  // Firing recoil
+  if(gpBlueTimer > 0){
+    gpBlueTimer -= dt;
+    gpLeftArm.position.z  = -0.55 + (gpBlueTimer/0.35)*0.06;
+  } else { gpLeftArm.position.z  = -0.55; }
+  if(gpRedTimer > 0){
+    gpRedTimer -= dt;
+    gpRightArm.position.z = -0.55 + (gpRedTimer/0.35)*0.06;
+  } else { gpRightArm.position.z = -0.55; }
+  // Emissive pulse when active
+  gpBlueMat.emissiveIntensity = 0.25 + Math.sin(t*3)*0.1 + (gpBlueActive?0.5:0);
+  gpRedMat.emissiveIntensity  = 0.25 + Math.sin(t*3+1)*0.1 + (gpRedActive?0.5:0);
+  gpBlueActive = gpBlueTimer > 0;
+  gpRedActive  = gpRedTimer  > 0;
+}
+
 /* ══════════ VHS TAPE ══════════ */
 var vhsG = new THREE.Group();
 vhsG.add(box(1.1, 0.25, 0.7, M.vhs));
@@ -1082,6 +1404,21 @@ esign.position.set(0, 2.1, 0.2); exitG.add(esign);
 exitG.position.set(-35.3, 1.9, 10); exitG.rotation.y = Math.PI/2; scene.add(exitG);
 var exitBeacon = new THREE.PointLight(0x00ff44, 0, 10);
 exitBeacon.position.set(-34.5, 4, 10); scene.add(exitBeacon);
+
+// ── Chapter 1 grab targets ──
+// Grabpack hands reach out and call tryInteract() — nearbyObject() validates distance/step
+vhsG.children.forEach(function(child){
+  registerGrabTarget(child, function(hand){ tryInteract(); }, 1);
+});
+genG.children.forEach(function(child){
+  registerGrabTarget(child, function(hand){ tryInteract(); }, 1);
+});
+flwG.children.forEach(function(child){
+  registerGrabTarget(child, function(hand){ tryInteract(); }, 1);
+});
+exitG.children.forEach(function(child){
+  registerGrabTarget(child, function(hand){ tryInteract(); }, 1);
+});
 
 /* ══════════ HUGGY WUGGY ══════════ */
 var hugG = new THREE.Group();
@@ -1208,8 +1545,9 @@ var objectives = [
 ];
 
 /* ══════════ INTERACTION ══════════ */
-var REACH = 2.8;
+var REACH = 4.5;
 var inv = { vhs:false, power:false, flower:false };
+var interactCooldown = 0; // seconds remaining before next interaction is allowed
 
 function dist2D(ax, az, bx, bz){
   var dx = ax-bx, dz = az-bz;
@@ -1218,17 +1556,20 @@ function dist2D(ax, az, bx, bz){
 
 function nearbyObject(){
   var px = camera.position.x, pz = camera.position.z;
-  if(!inv.vhs    && step === 0 && dist2D(px,pz,-1.5,-3.3)   < REACH*REACH) return 'vhs';
-  if(inv.vhs     && step === 1 && dist2D(px,pz,48,5)         < REACH*REACH) return 'gen';
-  if(inv.power   && step === 2 && dist2D(px,pz,2,-32)        < REACH*REACH) return 'flower';
-  if(inv.flower  && step === 3 && dist2D(px,pz,-28.3,10)    < 5*5)         return 'exit';
+  var R2 = gpForceInteract ? 9999 : REACH*REACH;
+  if(!inv.vhs    && step === 0 && dist2D(px,pz,-1.5,-3.3) < R2)  return 'vhs';
+  if(inv.vhs     && step === 1 && dist2D(px,pz,48,5)       < R2)  return 'gen';
+  if(inv.power   && step === 2 && dist2D(px,pz,2,-32)      < R2)  return 'flower';
+  if(inv.flower  && step === 3 && dist2D(px,pz,-28.3,10)   < R2)  return 'exit';
   return null;
 }
 
 function tryInteract(){
   if(!started || paused || dead || won) return;
+  if(interactCooldown > 0) return;
   var obj = nearbyObject();
   if(!obj) return;
+  interactCooldown = 0.5; // 0.5 s lock after any interaction
   if(obj === 'vhs'){
     inv.vhs = true;
     vhsG.visible = false;
@@ -1237,6 +1578,7 @@ function tryInteract(){
     var slotWrap = document.getElementById('slot-wrap');
     if(slotWrap){ slotWrap.classList.add('filled'); }
     step = 1;
+    playPickupChime();
     showMsg('VHS Tape Found', 'Head to the Power Room (East) to restore electricity.', 4500);
     setObjective(objectives[1]);
   }
@@ -1584,6 +1926,14 @@ document.getElementById('play-ch2').addEventListener('click', function(){
   document.getElementById('chapter-label').textContent = '📊 Chapter 2';
 });
 
+// Chapter 3: Main menu → Ch3 intro
+document.getElementById('play-ch3').addEventListener('click', function(){
+  currentChapter = 3;
+  document.getElementById('main-menu').style.display = 'none';
+  document.getElementById('intro3').style.display = 'flex';
+  document.getElementById('chapter-label').textContent = '📊 Chapter 3';
+});
+
 // Chapter 1 start
 document.getElementById('start-btn').addEventListener('click', function(){
   document.getElementById('intro').style.display = 'none';
@@ -1596,17 +1946,53 @@ document.getElementById('start-btn2').addEventListener('click', function(){
   startChapter2();
 });
 
+// Chapter 3 start
+document.getElementById('start-btn3').addEventListener('click', function(){
+  document.getElementById('intro3').style.display = 'none';
+  startChapter3();
+});
+
 function startChapter1(){
-  started = true;
+  started = true; dead = false; won = false; paused = false; fear = 0;
+  interactCooldown = 0;
   clock.start();
+  inv = { vhs:false, power:false, flower:false };
+  step = 0;
+  huggyAwake = false; huggyAlert = 0; huggyState = 'patrol'; huggyWpIdx = 0;
+  camera.position.set(0, 1.7, 2); yaw = Math.PI; pitch = 0;
+  // Show all chapter 1 scene objects, hide ch2/ch3 roots
+  scene.children.forEach(function(obj){
+    if(obj === ch2Root || obj === ch3Root){
+      obj.visible = false;
+    } else if(obj !== camera){
+      obj.visible = true;
+    }
+  });
+  scene.fog = new THREE.FogExp2(0x060008, 0.025);
+  scene.background = new THREE.Color(0x060008);
+  // Reset chapter 1 items
+  vhsG.visible = true; vhsGlow.visible = true;
+  flwG.visible = true; flwGlow.visible = true;
+  hugG.visible = true; hugG.position.set(5, 0, 6); hugG.rotation.y = Math.PI;
+  hugG.scale.set(1,1,1);
+  powerL.intensity = 0.5; genGlow.intensity = 2.5;
+  breakL.intensity = 2.0; maintL.intensity = 1.8; storageL.intensity = 1.5;
+  exitL.intensity = 0; exitBeacon.intensity = 0;
+  emergs.forEach(function(el){ el.intensity = 0; });
+  // Reset inventory display
+  slotR.textContent = 'Empty';
+  var swR = document.getElementById('slot-wrap');
+  if(swR){ swR.classList.remove('filled'); swR.classList.add('hi'); }
   setObjective(objectives[0]);
-  showMsg('Welcome Back, Employee', 'Find the VHS tape on the lobby desk. (Use E to interact)', 5500);
+  showMsg('Welcome Back, Employee', 'Find the VHS tape on the lobby desk. (E or Grabpack LMB to interact)', 5500);
   startAmbient();
   renderer.render(scene, camera);
 }
 
 function startChapter2(){
-  started = true;
+  started = true; dead = false; won = false; paused = false; fear = 0;
+  interactCooldown = 0;
+  stopHeartbeat();
   clock.start();
   // Reset ch2 state
   ch2Step = 0;
@@ -1614,6 +2000,27 @@ function startChapter2(){
   mllAwake = false;
   mllAlert = 0;
   mllState = 'patrol';
+  mllWpIdx = 0;
+  // Reset ch2 terminals if already built
+  if(ch2Built && ch2Terminals.length){
+    ch2Terminals.forEach(function(t){
+      t.active = false;
+      if(t.screen){ t.screen.material.emissiveIntensity=0.5; t.screen.material.color.setHex(0x001a00); }
+      if(t.btn){ t.btn.material.emissive.setHex(0xff0000); }
+      if(t.beacon){ t.beacon.visible=true; }
+      t.glow.color.setHex(0x00ff44); t.glow.intensity=2.5;
+    });
+    if(ch2KeyG){ ch2KeyG.visible=true; }
+    if(ch2KeyGlow){ ch2KeyGlow.visible=true; }
+    if(ch2ExitBeacon){ ch2ExitBeacon.intensity=0; }
+    if(ch2ExitL){ ch2ExitL.intensity=0; }
+    // Reset Mommy Long Legs position
+    if(mllG){ mllG.position.set(27,0,20); mllG.rotation.y=Math.PI; mllGlow.intensity=0; }
+  }
+  // Reset inventory display
+  slotR.textContent='Empty';
+  var swReset=document.getElementById('slot-wrap');
+  if(swReset){ swReset.classList.remove('filled','hi'); swReset.classList.add('hi'); }
   // Place camera at Ch2 start — Lab Entrance, facing south (into map)
   camera.position.set(0, 1.7, -4);
   yaw   = 0;
@@ -1634,6 +2041,62 @@ function startChapter2(){
   document.getElementById('chapter-label').textContent = '\uD83D\uDCCA Chapter 2';
   setObjective(ch2Objectives[0]);
   showMsg('Underground Lab', 'Find the Game Station Key. It must be somewhere in the lab\u2026', 5500);
+  startAmbient();
+  renderer.render(scene, camera);
+}
+
+function startChapter3(){
+  started = true; dead = false; won = false; paused = false; fear = 0;
+  interactCooldown = 0;
+  stopHeartbeat();
+  clock.start();
+  // Reset ch3 state
+  ch3Step = 0;
+  ch3Parts = { arm: false, eye: false, heart: false };
+  catNapAwake = false;
+  catNapAlert = 0;
+  catNapState = 'patrol';
+  catNapWpIdx = 0;
+  gasLevel    = 0;
+  gasDeath    = 0;
+  // Place camera at Ch3 start — Orphanage entrance
+  camera.position.set(0, 1.7, -2);
+  yaw   = 0;
+  pitch = 0;
+  // Build ch3 map if needed
+  if(!ch3Built){ buildChapter3Map(); ch3Built = true; }
+  // Restore part visibility if replaying
+  ch3PartObjs.forEach(function(p){ p.group.visible=true; p.glow.visible=true; });
+  // Reset ch3 lights to base intensity
+  ch3Lights.forEach(function(l){ l.light.intensity = l.baseIntensity; });
+  // Reset assembly table / exit beacon
+  if(ch3AssembleG){
+    var sg=ch3AssembleG.userData.sign;
+    var ag=ch3AssembleG.userData.glow;
+    var bec=ch3AssembleG.userData.beacon;
+    if(sg) sg.material.emissiveIntensity=0;
+    if(ag){ ag.intensity=0; }
+    if(bec){ bec.material.opacity=0; }
+  }
+  if(ch3ExitBeacon){ ch3ExitBeacon.intensity=0; }
+  // Reset CatNap position and glow
+  if(catNapG){ catNapG.position.set(0,0,55); catNapG.rotation.y=Math.PI; catNapGlow.intensity=0; }
+  // Reset inventory display
+  slotR.textContent='Empty';
+  var sw3Reset=document.getElementById('slot-wrap');
+  if(sw3Reset){ sw3Reset.classList.remove('filled'); sw3Reset.classList.add('hi'); }
+  // Hide ch1 + ch2
+  scene.children.forEach(function(obj){
+    if(obj !== ch3Root && obj !== camera && !(obj instanceof THREE.AmbientLight)){
+      obj.visible = false;
+    }
+  });
+  ch3Root.visible = true;
+  scene.fog = new THREE.FogExp2(0x1a0010, 0.036);
+  scene.background = new THREE.Color(0x0a0008);
+  document.getElementById('chapter-label').textContent = '\uD83D\uDCCA Chapter 3';
+  setObjective(ch3Objectives[0]);
+  showMsg('Playcare Orphanage', 'Something terrible happened here\u2026 Find the 3 toy parts.', 5500);
   startAmbient();
   renderer.render(scene, camera);
 }
@@ -1692,46 +2155,63 @@ function animate(){
   if(moved){
     _move.normalize().multiplyScalar(spd);
     camera.position.add(_move);
-    if(currentChapter === 1) collide(camera.position, 0.45);
-    else                     collide2(camera.position, 0.45);
-    if(huggyAwake || step > 0 || currentChapter === 2) playStep(sprinting);
+    if(currentChapter === 1)      collide(camera.position, 0.45);
+    else if(currentChapter === 2) collide2(camera.position, 0.45);
+    else if(currentChapter === 3) collide3(camera.position, 0.45);
+    if(huggyAwake || step > 0 || currentChapter >= 2) playStep(sprinting);
   }
   camera.position.y = 1.7;
 
   if(currentChapter === 1){
     camera.position.x = Math.max(-37,  Math.min(57,  camera.position.x));
     camera.position.z = Math.max(-56,  Math.min(15,  camera.position.z));
-  } else {
+  } else if(currentChapter === 2){
     camera.position.x = Math.max(-38,  Math.min(38,  camera.position.x));
     camera.position.z = Math.max(-12,  Math.min(116, camera.position.z));
+  } else {
+    camera.position.x = Math.max(-42,  Math.min(42,  camera.position.x));
+    camera.position.z = Math.max(-12,  Math.min(120, camera.position.z));
   }
 
   updateStamina(dt, sprinting && moved);
 
+  // Tick interact cooldown
+  if(interactCooldown > 0) interactCooldown = Math.max(0, interactCooldown - dt);
+
   if(currentChapter === 1){
     updateHuggy(dt);
-  } else {
+  } else if(currentChapter === 2){
     updateMLL(dt);
+  } else if(currentChapter === 3){
+    updateCatNap(dt);
+    updateGas(dt);
   }
 
   /* ── Fear system ── */
-  var activeAlert = currentChapter === 1 ? huggyAlert : mllAlert;
+  var activeAlert = currentChapter === 1 ? huggyAlert : currentChapter === 2 ? mllAlert : catNapAlert;
   var activeDist  = currentChapter === 1
-    ? (huggyAwake ? camera.position.distanceTo(hugG.position) : 99)
-    : (mllAwake   ? camera.position.distanceTo(mllG.position) : 99);
-  var activeAwake = currentChapter === 1 ? huggyAwake : mllAwake;
+    ? (huggyAwake    ? camera.position.distanceTo(hugG.position)    : 99)
+    : currentChapter === 2
+    ? (mllAwake      ? camera.position.distanceTo(mllG.position)    : 99)
+    : (catNapAwake   ? camera.position.distanceTo(catNapG.position) : 99);
+  var activeAwake = currentChapter === 1 ? huggyAwake : currentChapter === 2 ? mllAwake : catNapAwake;
 
   if(activeAwake){
     var targetFear = activeAlert > 0.5
       ? Math.min(1, activeAlert + (1 - Math.min(activeDist, 20)/20) * 0.5)
       : activeAlert * 0.6;
+    // Chapter 3: gas also raises fear
+    if(currentChapter === 3) targetFear = Math.max(targetFear, gasLevel * 0.9);
     fear += (targetFear - fear) * dt * 1.5;
   } else {
-    fear = Math.max(0, fear - dt * 0.1);
+    if(currentChapter === 3 && gasLevel > 0.1) fear = Math.max(0, fear + gasLevel * dt * 0.8);
+    else fear = Math.max(0, fear - dt * 0.1);
   }
 
   fearBar.style.width = (fear * 100) + '%';
-  fearVig.style.background = 'radial-gradient(ellipse at center,transparent 30%,rgba(150,0,0,' + (fear * 0.55) + ') 100%)';
+  // Ch3 gas vignette is pinkish-red
+  var vc = currentChapter === 3 ? '180,0,80' : '150,0,0';
+  fearVig.style.background = 'radial-gradient(ellipse at center,transparent 30%,rgba('+vc+','+(fear*0.6)+') 100%)';
   fearVig.style.opacity = '1';
 
   huggyAlertEl.style.opacity = (activeAwake && activeDist < 8) ? '1' : '0';
@@ -1833,6 +2313,69 @@ function animate(){
     }
   }
 
+  /* ── Chapter 3 specific updates ── */
+  if(currentChapter === 3){
+    // Show gas meter and parts slot
+    document.getElementById('gas-wrap').style.display = 'block';
+    document.getElementById('slot-parts').style.display = 'flex';
+    // Update gas bar
+    document.getElementById('gas-bar').style.width = (gasLevel*100)+'%';
+    // Update parts counter
+    var pc = (ch3Parts.arm?1:0)+(ch3Parts.eye?1:0)+(ch3Parts.heart?1:0);
+    var spEl = document.getElementById('slot-parts-count');
+    if(spEl) spEl.textContent = pc+'/3';
+    var spSlot = document.getElementById('slot-parts');
+    if(spSlot){
+      spSlot.classList.toggle('filled', pc>0);
+      spSlot.classList.toggle('hi', pc===3 && ch3Step<4);
+    }
+    // Rotate uncollected parts
+    ch3PartObjs.forEach(function(p){
+      if(p.group && p.group.visible) p.group.rotation.y += dt * 1.0;
+      if(p.glow && p.group.visible)  p.glow.intensity = 1.8 + Math.sin(t*4 + p.phase)*0.8;
+    });
+    // CatNap lights flicker when he's near
+    if(catNapAwake && ch3Lights.length){
+      var cnDist = catNapG ? camera.position.distanceTo(catNapG.position) : 99;
+      var flicker = cnDist < 14 ? (Math.random() > 0.1 ? 0.4 + Math.random()*0.8 : 0) : 1.0;
+      ch3Lights.forEach(function(l){ l.light.intensity = l.baseIntensity * flicker; });
+    }
+    // Assembly table beacon + lair light up when all parts collected
+    if(ch3Step >= 3 && ch3AssembleG){
+      var ag2 = ch3AssembleG.userData.glow;
+      var bec2 = ch3AssembleG.userData.beacon;
+      if(ag2 && ag2.intensity < 1) ag2.intensity = 1.5 + Math.sin(t*4)*0.5;
+      if(bec2) bec2.material.opacity = 0.18 + Math.sin(t*3)*0.07;
+    }
+    // Exit beacon pulse
+    if(ch3Step === 4 && ch3ExitBeacon){
+      ch3ExitBeacon.intensity = 2.5 + Math.sin(t*5)*1.2;
+    }
+    // Objective arrow ch3
+    if(ch3Step <= 4){
+      var tp3 = CH3_OBJ_POS[ch3Step];
+      if(tp3){
+        var adx3 = tp3.x - camera.position.x;
+        var adz3 = tp3.z - camera.position.z;
+        var adist3 = Math.sqrt(adx3*adx3+adz3*adz3);
+        objArrow.style.transform = 'rotate('+(-( Math.atan2(adx3,adz3)-yaw)*180/Math.PI)+'deg)';
+        objDist.textContent = adist3 > 2 ? Math.round(adist3)+'m away' : 'Right here!';
+      }
+    }
+    // Interact hint ch3
+    var near3 = nearbyObjectCh3();
+    if(near3){
+      intHint.textContent = CH3_LABELS[near3] || '[E] Interact';
+      intHint.style.display = 'block';
+    } else {
+      intHint.style.display = 'none';
+    }
+  } else {
+    // Hide ch3-specific HUD in other chapters
+    document.getElementById('gas-wrap').style.display = 'none';
+    document.getElementById('slot-parts').style.display = 'none';
+  }
+
   /* ── Dust animation ── */
   var dp = dGeo.attributes.position.array;
   for(var di = 0; di < DUST; di++){
@@ -1844,6 +2387,9 @@ function animate(){
     if(Math.abs(dp[di*3+2]) > 40)             dVel[di*3+2] *= -1;
   }
   dGeo.attributes.position.needsUpdate = true;
+
+  /* ── Grabpack update ── */
+  updateGrabpack(dt, t);
 
   renderer.render(scene, camera);
 }
@@ -2243,6 +2789,23 @@ function buildChapter2Map(){
 
   ch2Root.visible = false;
   scene.add(ch2Root);
+
+  // ── Chapter 2 grab targets ──
+  // Blue = pick up key; Red = activate terminal / exit
+  registerGrabTarget(ch2KeyG, function(hand){
+    if(!ch2Inv.key && ch2Step===0) tryInteractCh2();
+  }, 2);
+  ch2Terminals.forEach(function(t,i){
+    // Register every mesh in the terminal group as a grab target
+    t.group.children.forEach(function(child){
+      registerGrabTarget(child, function(hand){
+        tryInteractCh2();
+      }, 2);
+    });
+  });
+  registerGrabTarget(ch2ExitG, function(hand){
+    if(ch2Step===4) tryInteractCh2();
+  }, 2);
 }
 
 function buildMLL(){
@@ -2330,20 +2893,22 @@ function collide2(pos,radius){
 function nearbyObjectCh2(){
   if(!ch2Built) return null;
   var px=camera.position.x, pz=camera.position.z;
-  var R=4.5;
+  var R = gpForceInteract ? 999 : 4.5;
   function d2(ax,az,bx,bz){var dx=ax-bx,dz=az-bz;return dx*dx+dz*dz;}
   if(!ch2Inv.key && ch2Step===0 && d2(px,pz,-27,40)<R*R)  return 'key';
   if(ch2Inv.key  && ch2Step===1 && !ch2Terminals[0].active && d2(px,pz,0,0)<R*R)    return 'term0';
   if(ch2Step===2 && !ch2Terminals[1].active && d2(px,pz,27,40)<R*R)  return 'term1';
   if(ch2Step===3 && !ch2Terminals[2].active && d2(px,pz,0,80)<R*R)   return 'term2';
-  if(ch2Step===4 && d2(px,pz,0,104)<7*7)                             return 'exit2';
+  if(ch2Step===4 && d2(px,pz,0,104)<(gpForceInteract?9999:R*R))      return 'exit2';
   return null;
 }
 
 function tryInteractCh2(){
   if(!started||paused||dead||won) return;
+  if(interactCooldown > 0) return;
   var obj=nearbyObjectCh2();
   if(!obj) return;
+  interactCooldown = 0.5;
   if(obj==='key'){
     ch2Inv.key=true;
     ch2KeyG.visible=false; ch2KeyGlow.visible=false;
@@ -2351,6 +2916,7 @@ function tryInteractCh2(){
     var sw=document.getElementById('slot-wrap');
     if(sw){sw.classList.add('filled');}
     ch2Step=1;
+    playPickupChime();
     showMsg('Key Found!','Head back to the Lab Entrance and activate Terminal 1.',4500);
     setObjective(ch2Objectives[1]);
     // Wake Mommy!
@@ -2502,6 +3068,631 @@ function triggerWin2(){
   won=true; stopHeartbeat();
   if(document.exitPointerLock) document.exitPointerLock();
   document.getElementById('win2').style.display='flex';
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   CHAPTER 3 — Hour of Joy / Playcare Orphanage
+   Layout (all positive Z, spine going south):
+     A) Orphanage Entrance   cx=0,  cz=0,   w=28, d=20   → start
+     B) East Dormitory       cx=+22,cz=0,   w=20, d=20   ← TOY PART 1 (arm)
+     C) West Dormitory       cx=-22,cz=0,   w=20, d=20   ← TOY PART 2 (eye)
+     D) Hub Corridor         cx=0,  cz=22,  w=12, d=24   spine south
+     E) Therapy Room         cx=+22,cz=38,  w=22, d=20   ← TOY PART 3 (heart)
+     F) Dark Corridor        cx=0,  cz=48,  w=10, d=20   spine south
+     G) CatNap's Lair        cx=0,  cz=70,  w=36, d=32   ← ASSEMBLY TABLE + EXIT
+══════════════════════════════════════════════════════════════════ */
+
+var ch3Built  = false;
+var ch3Root   = new THREE.Group();
+scene.add(ch3Root);
+ch3Root.visible = false;
+
+var ch3Walls  = [];
+var ch3Step   = 0; // 0=part1 1=part2 2=part3 3=assemble 4=exit
+var ch3Parts  = { arm:false, eye:false, heart:false };
+var ch3PartObjs = []; // [{group, glow, phase, id}]
+var ch3Lights = []; // [{light, baseIntensity}]
+var ch3ExitBeacon = null;
+var ch3AssembleG    = null;
+var ch3AssemblyMesh = null;  // grabbable mesh on assembly table
+var ch3ExitMesh     = null;  // grabbable mesh on exit door
+
+var ch3Objectives = [
+  'Find Toy Part 1 \u2014 The Arm (East Dormitory)',
+  'Find Toy Part 2 \u2014 The Eye (West Dormitory)',
+  'Find Toy Part 3 \u2014 The Heart (Therapy Room)',
+  'Assemble the Prototype Toy (CatNap\u2019s Lair)',
+  'Escape through the Exit!'
+];
+var CH3_OBJ_POS = [
+  {x: 22, z:  0},  // Part 1 – East Dorm
+  {x:-22, z:  0},  // Part 2 – West Dorm
+  {x: 22, z: 42},  // Part 3 – Therapy Room
+  {x:  0, z: 70},  // Assemble – CatNap's Lair
+  {x:  0, z: 87},  // Exit
+];
+
+// CatNap
+var catNapG      = null;
+var catNapGlow   = null;
+var catNapAwake  = false;
+var catNapAlert  = 0;
+var catNapState  = 'patrol';
+var catNapSearchTimer = 0;
+var catNapLastKnown   = new THREE.Vector3();
+var catNapGrowlTimer  = 0;
+var CATNAP_PATROL_WPS = [];
+var catNapWpIdx  = 0;
+var CATNAP_DETECT_CLOSE = 7;
+var CATNAP_DETECT_FAR   = 16;
+var CATNAP_KILL         = 1.4;
+
+// Gas system — fills when CatNap is near or in gas zone
+var gasLevel  = 0; // 0-1, kills when it reaches 1 for too long
+var gasDeath  = 0; // accumulated gas damage
+var gasClouds = []; // [{mesh, x, z, r, intensity}]
+
+function buildChapter3Map(){
+  var DW3 = 5;
+  var M3 = {
+    floor : new THREE.MeshStandardMaterial({color:0x100808, roughness:0.97}),
+    wall  : new THREE.MeshStandardMaterial({color:0x1a0f0f, roughness:0.90}),
+    ceil  : new THREE.MeshStandardMaterial({color:0x0a0505, roughness:0.97}),
+    metal : new THREE.MeshStandardMaterial({color:0x2a1a1a, roughness:0.5, metalness:0.7}),
+    wood  : new THREE.MeshStandardMaterial({color:0x3d2010, roughness:0.85}),
+    pink  : new THREE.MeshStandardMaterial({color:0x8b1a4a, roughness:0.6}),
+    glow  : new THREE.MeshStandardMaterial({color:0xff69b4, roughness:0.4,
+              emissive:0xff69b4, emissiveIntensity:0.8}),
+    gas   : new THREE.MeshStandardMaterial({color:0x8b0000, roughness:0.3,
+              transparent:true, opacity:0.18, emissive:0xcc0033, emissiveIntensity:0.5,
+              side:THREE.DoubleSide}),
+    exit  : new THREE.MeshStandardMaterial({color:0xffcc00, roughness:0.4,
+              emissive:0xffcc00, emissiveIntensity:0.9}),
+  };
+
+  function wallSeg3(wx,wy,wz,ww,wh,wd){
+    var wm=new THREE.Mesh(new THREE.BoxGeometry(ww,wh,wd),M3.wall);
+    wm.position.set(wx,wy,wz); ch3Root.add(wm);
+    ch3Walls.push({minX:wx-ww/2,maxX:wx+ww/2,minY:wy-wh/2,maxY:wy+wh/2,minZ:wz-wd/2,maxZ:wz+wd/2});
+  }
+
+  function room3(rx,rz,rw,rd,rh,opens){
+    opens=opens||[];
+    var hw=rw/2,hd=rd/2;
+    var f=new THREE.Mesh(new THREE.BoxGeometry(rw,0.2,rd),M3.floor);
+    f.position.set(rx,-0.1,rz); ch3Root.add(f);
+    var c=new THREE.Mesh(new THREE.BoxGeometry(rw,0.2,rd),M3.ceil);
+    c.position.set(rx,rh,rz); ch3Root.add(c);
+    var sides=[
+      {id:'N',cx:rx,   cz:rz-hd,axis:'x',len:rw,thick:0.3},
+      {id:'S',cx:rx,   cz:rz+hd,axis:'x',len:rw,thick:0.3},
+      {id:'W',cx:rx-hw,cz:rz,   axis:'z',len:rd,thick:0.3},
+      {id:'E',cx:rx+hw,cz:rz,   axis:'z',len:rd,thick:0.3},
+    ];
+    sides.forEach(function(s){
+      var so=opens.filter(function(o){return o.side===s.id;});
+      if(!so.length){
+        if(s.axis==='x') wallSeg3(s.cx,rh/2,s.cz,s.len,rh,s.thick);
+        else             wallSeg3(s.cx,rh/2,s.cz,s.thick,rh,s.len);
+      } else {
+        var prev=-s.len/2;
+        so.forEach(function(o){
+          var segLen=o.offset-o.width/2-prev;
+          if(segLen>0.05){
+            var mid=prev+segLen/2;
+            if(s.axis==='x') wallSeg3(rx+mid,rh/2,s.cz,segLen,rh,s.thick);
+            else             wallSeg3(s.cx,rh/2,rz+mid,s.thick,rh,segLen);
+          }
+          var dH=o.height||3.2, linH=rh-dH;
+          if(linH>0.05){
+            if(s.axis==='x') wallSeg3(rx+o.offset,dH+linH/2,s.cz,o.width,linH,s.thick);
+            else             wallSeg3(s.cx,dH+linH/2,rz+o.offset,s.thick,linH,o.width);
+          }
+          prev=o.offset+o.width/2;
+        });
+        var lastLen=s.len/2-prev;
+        if(lastLen>0.05){
+          var lm=prev+lastLen/2;
+          if(s.axis==='x') wallSeg3(rx+lm,rh/2,s.cz,lastLen,rh,s.thick);
+          else             wallSeg3(s.cx,rh/2,rz+lm,s.thick,rh,lastLen);
+        }
+      }
+    });
+  }
+
+  // ── ROOMS ──
+  // A) Entrance  cx=0, cz=0, w=28, d=20 → Swall=+10, Ewall=+14, Wwall=-14
+  room3( 0,  0, 28,20, 5,[
+    {side:'E', offset:0, width:DW3},  // → East Dorm
+    {side:'W', offset:0, width:DW3},  // → West Dorm
+    {side:'S', offset:0, width:DW3},  // → Hub Corridor
+  ]);
+  // B) East Dormitory  cx=+22, cz=0, w=20, d=20 → Wwall=+12 (gap from Entrance Ewall=+14... need cx=+22,hw=10 → Wwall=+12 — close enough, add overlap)
+  // Use cx=+21 so Wwall=+21-10=+11 — let's use cx=+22, w=20 Wwall=+12, Entrance Ewall=+14 → small gap
+  // Better: cx=+19, w=20 → Wwall=+9 < Entrance Ewall=+14 → overlap 5. Use shared wall by trimming entrance E wall to x=14, East dorm W wall to x=14
+  // Simplest: cx=+22, Ewall connects; accept that cx=22,hw=10→Wwall=12, Entrance hw=14→Ewall=14, fill gap with corridor
+  // Use thin connector:
+  room3(+22,  0, 20,20, 5,[
+    {side:'W', offset:0, width:DW3},  // ← Entrance E door
+  ]);
+  // C) West Dormitory  cx=-22, cz=0, w=20, d=20
+  room3(-22,  0, 20,20, 5,[
+    {side:'E', offset:0, width:DW3},  // ← Entrance W door
+  ]);
+  // Thin connectors to bridge wall gaps
+  room3(+16,  0,  5, DW3, 5, [{side:'W',offset:0,width:DW3},{side:'E',offset:0,width:DW3}]);
+  room3(-16,  0,  5, DW3, 5, [{side:'W',offset:0,width:DW3},{side:'E',offset:0,width:DW3}]);
+  // D) Hub Corridor  cx=0, cz=22, w=12, d=24 → Nwall=+10✓, Swall=+34
+  room3( 0, 22, 12,24, 5,[
+    {side:'N', offset:0, width:DW3},
+    {side:'S', offset:0, width:DW3},
+  ]);
+  // E) Junction  cx=0, cz=38, w=32, d=20 → Nwall=+28... (Hub Swall=+34, Junction Nwall=+28 → gap)
+  // Use cz=42, w=32, d=16 → Nwall=+34✓, Swall=+50
+  room3( 0, 42, 32,16, 5,[
+    {side:'N', offset:0, width:DW3},
+    {side:'E', offset:0, width:DW3},  // → Therapy Room
+    {side:'S', offset:0, width:DW3},  // → Dark Corridor
+  ]);
+  // E2) Therapy Room  cx=+24, cz=42, w=20, d=16 → Wwall=+14✓ (Junction Ewall=+16, gap: bridge)
+  room3(+22, 42, 20,16, 5,[
+    {side:'W', offset:0, width:DW3},
+  ]);
+  room3(+17, 42,  5, DW3, 5,[{side:'W',offset:0,width:DW3},{side:'E',offset:0,width:DW3}]);
+  // F) Dark Corridor  cx=0, cz=55, w=10, d=20 → Nwall=+45... (Junction Swall=+50)
+  // Use cz=55, d=10 → Nwall=+50✓, Swall=+60
+  room3( 0, 55, 10,10, 5,[
+    {side:'N', offset:0, width:DW3},
+    {side:'S', offset:0, width:DW3},
+  ]);
+  // G) CatNap's Lair  cx=0, cz=74, w=36, d=28 → Nwall=+60✓, Swall=+88
+  room3( 0, 74, 36,28, 5,[
+    {side:'N', offset:0, width:DW3},
+  ]);
+
+  // ── LIGHTING ──
+  function addLight(color,intensity,range,x,y,z,base){
+    var l=new THREE.PointLight(color,intensity,range);
+    l.position.set(x,y,z); ch3Root.add(l);
+    ch3Lights.push({light:l, baseIntensity:base||intensity});
+    return l;
+  }
+  new THREE.AmbientLight(0x180808, 2.8); // handled below
+  var amb3=new THREE.AmbientLight(0x180808,2.8); ch3Root.add(amb3);
+  addLight(0xff3366,2.0,22,  0,4,  0, 2.0); // entrance
+  addLight(0x880022,1.5,18, 22,4,  0, 1.5); // east dorm
+  addLight(0x880022,1.5,18,-22,4,  0, 1.5); // west dorm
+  addLight(0x440011,1.2,16,  0,4, 22, 1.2); // hub corridor
+  addLight(0x660033,1.5,20,  0,4, 42, 1.5); // junction
+  addLight(0x880022,1.5,18, 22,4, 42, 1.5); // therapy room
+  addLight(0x220011,1.0,12,  0,4, 55, 1.0); // dark corridor
+  addLight(0xcc0044,0.8,30,  0,4, 74, 0.8); // lair (dim until assembled)
+  // Emergency red strips
+  [[-10,0],[10,0],[-10,42],[10,42],[0,22],[0,55]].forEach(function(p){
+    var strip=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.12,2.0),
+      new THREE.MeshStandardMaterial({emissive:0xcc0000,emissiveIntensity:1.5,color:0x330000}));
+    strip.position.set(p[0],4.9,p[1]); ch3Root.add(strip);
+  });
+
+  // ── PROPS — Beds in dormitories ──
+  function addBed(x,z){
+    var frame=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.3,3.2),M3.wood);
+    frame.position.set(x,0.15,z); ch3Root.add(frame);
+    var mattress=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.22,3.0),
+      new THREE.MeshStandardMaterial({color:0x3d1a1a,roughness:0.9}));
+    mattress.position.set(x,0.36,z); ch3Root.add(mattress);
+    ch3Walls.push({minX:x-0.9,maxX:x+0.9,minY:0,maxY:0.6,minZ:z-1.6,maxZ:z+1.6});
+  }
+  // East dorm beds
+  [[-8,-6],[-8,-2],[-8, 2],[-8, 6],[8,-6],[8,-2],[8,2],[8,6]].forEach(function(p){addBed(22+p[0],p[1]);});
+  // West dorm beds
+  [[-8,-6],[-8,-2],[-8, 2],[-8, 6],[8,-6],[8,-2],[8,2],[8,6]].forEach(function(p){addBed(-22+p[0],p[1]);});
+  // Therapy room chairs
+  for(var ci3=0;ci3<4;ci3++){
+    var chair=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.8,0.8),M3.wood);
+    chair.position.set(16+ci3*3, 0.4, 42); ch3Root.add(chair);
+    ch3Walls.push({minX:16+ci3*3-0.4,maxX:16+ci3*3+0.4,minY:0,maxY:0.8,minZ:41.6,maxZ:42.4});
+  }
+  // Lair: web cocoons (victims)
+  for(var co3=0;co3<6;co3++){
+    var coc3=new THREE.Mesh(new THREE.CapsuleGeometry(0.45,1.1,6,12),
+      new THREE.MeshStandardMaterial({color:0x660022,roughness:0.7,transparent:true,opacity:0.8}));
+    coc3.position.set(-12+co3*4.8, 0.9, 70+Math.sin(co3)*4);
+    coc3.rotation.z=(Math.random()-0.5)*0.4; ch3Root.add(coc3);
+  }
+  // Scratches on lair walls
+  for(var sc=0;sc<8;sc++){
+    var scratch=new THREE.Mesh(new THREE.BoxGeometry(0.05,1.5,0.05),
+      new THREE.MeshStandardMaterial({color:0x330000,roughness:0.9}));
+    scratch.position.set(-14+sc*4, 2, 60.2); scratch.rotation.z=(Math.random()-0.5)*0.3;
+    ch3Root.add(scratch);
+  }
+
+  // ── GAS CLOUDS (static visual + danger zones) ──
+  var gasPositions=[
+    [0,22],[0,42],[0,55],[-10,70],[10,70],[0,74]
+  ];
+  gasPositions.forEach(function(p){
+    for(var gi=0;gi<3;gi++){
+      var gr=2.5+Math.random()*2;
+      var gm=new THREE.Mesh(new THREE.SphereGeometry(gr,8,8),M3.gas.clone());
+      gm.position.set(p[0]+(Math.random()-0.5)*4, 0.8+Math.random()*1.2, p[1]+(Math.random()-0.5)*4);
+      ch3Root.add(gm);
+      gasClouds.push({mesh:gm, x:gm.position.x, z:gm.position.z, r:gr*1.1, base:0.18});
+    }
+  });
+
+  // ── TOY PARTS ──
+  function makePart(x,z,id,color,phase){
+    var g=new THREE.Group();
+    var body=new THREE.Mesh(new THREE.SphereGeometry(0.22,10,10),
+      new THREE.MeshStandardMaterial({color:color,roughness:0.5,emissive:color,emissiveIntensity:0.5}));
+    body.position.y=0.8; g.add(body);
+    // Beacon column
+    var bec=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03,0.28,3.5,8,1,true),
+      new THREE.MeshStandardMaterial({color:color,transparent:true,opacity:0.22,
+        emissive:color,emissiveIntensity:0.7,side:THREE.DoubleSide})
+    );
+    bec.position.y=2; g.add(bec);
+    g.position.set(x,0,z);
+    ch3Root.add(g);
+    var gl=new THREE.PointLight(color,2.0,8);
+    gl.position.set(x,2,z); ch3Root.add(gl);
+    ch3PartObjs.push({group:g,glow:gl,id:id,x:x,z:z,phase:phase});
+    return g;
+  }
+  makePart( 20, 0,   'arm',   0xff6b9d, 0);    // East dorm
+  makePart(-20, 0,   'eye',   0x9b59b6, 1.5);  // West dorm
+  makePart( 20, 42,  'heart', 0xff0055, 3.0);  // Therapy room
+
+  // ── ASSEMBLY TABLE ──
+  ch3AssembleG=new THREE.Group();
+  var tbl=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.9,1.5),M3.metal);
+  tbl.position.y=0.45; ch3AssembleG.add(tbl);
+  var top2=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.08,1.4),
+    new THREE.MeshStandardMaterial({color:0x3d0020,roughness:0.6}));
+  top2.position.y=0.94; ch3AssembleG.add(top2);
+  var sign3=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.3,0.06),
+    new THREE.MeshStandardMaterial({color:0xff0044,emissive:0xff0044,emissiveIntensity:0.0}));
+  sign3.position.set(0,1.5,0.76); ch3AssembleG.add(sign3);
+  ch3AssembleG.position.set(0,0,70);
+  ch3Root.add(ch3AssembleG);
+  var assembleGlow=new THREE.PointLight(0xff0044,0,12);
+  assembleGlow.position.set(0,2.5,70); ch3Root.add(assembleGlow);
+  // store ref
+  ch3AssembleG.userData.sign=sign3;
+  ch3AssembleG.userData.glow=assembleGlow;
+  // Beacon — only visible when all parts collected
+  var aBec=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04,0.35,4,8,1,true),
+    new THREE.MeshStandardMaterial({color:0xff0044,transparent:true,opacity:0.0,
+      emissive:0xff0044,emissiveIntensity:0.8,side:THREE.DoubleSide})
+  );
+  aBec.position.set(0,2.5,70); ch3Root.add(aBec);
+  ch3AssembleG.userData.beacon=aBec;
+  ch3AssemblyMesh = tbl;  // the table top is the grab target
+
+  // ── EXIT DOOR ──
+  var exitDoor=new THREE.Mesh(new THREE.BoxGeometry(4,4,0.3),M3.metal);
+  var exitPanel=new THREE.Mesh(new THREE.BoxGeometry(3.6,3.6,0.14),
+    new THREE.MeshStandardMaterial({color:0x1a0008,roughness:0.7}));
+  exitPanel.position.z=0.12;
+  var exitSign=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.4,0.08),M3.exit);
+  exitSign.position.set(0,1.9,0.22);
+  var exitGroup=new THREE.Group();
+  exitGroup.add(exitDoor); exitGroup.add(exitPanel); exitGroup.add(exitSign);
+  exitGroup.position.set(0,2,87.8);
+  ch3Root.add(exitGroup);
+  ch3ExitMesh = exitDoor; // grabbable face of exit door
+  ch3ExitBeacon=new THREE.PointLight(0xffcc00,0,16);
+  ch3ExitBeacon.position.set(0,4,86); ch3Root.add(ch3ExitBeacon);
+
+  // ── BUILD CATNAP ──
+  buildCatNap();
+
+  CATNAP_PATROL_WPS=[
+    new THREE.Vector3( 0, 0,  0),
+    new THREE.Vector3(20, 0,  0),
+    new THREE.Vector3( 0, 0, 22),
+    new THREE.Vector3(-20,0,  0),
+    new THREE.Vector3( 0, 0, 42),
+    new THREE.Vector3(20, 0, 42),
+    new THREE.Vector3( 0, 0, 55),
+    new THREE.Vector3( 0, 0, 74),
+  ];
+
+  ch3Root.visible = false;
+  scene.add(ch3Root);
+
+  // ── Chapter 3 grab targets ──
+  // Blue hand grabs toy parts; Red hand activates assembly table / exit
+  ch3PartObjs.forEach(function(p){
+    p.group.children.forEach(function(child){
+      registerGrabTarget(child, function(hand){
+        tryInteractCh3();
+      }, 3);
+    });
+  });
+  if(ch3AssembleG){
+    ch3AssembleG.children.forEach(function(child){
+      registerGrabTarget(child, function(hand){
+        tryInteractCh3();
+      }, 3);
+    });
+  }
+  if(ch3ExitMesh){
+    registerGrabTarget(ch3ExitMesh, function(hand){
+      if(ch3Step===4) tryInteractCh3();
+    }, 3);
+  }
+}
+
+function buildCatNap(){
+  catNapG=new THREE.Group();
+  // Body — huge purple cat
+  var body=new THREE.Mesh(new THREE.CapsuleGeometry(0.55,1.4,8,16),
+    new THREE.MeshStandardMaterial({color:0x3d0a5c,roughness:0.65}));
+  body.position.y=1.6; catNapG.add(body);
+  // Head
+  var head=new THREE.Mesh(new THREE.SphereGeometry(0.55,12,12),
+    new THREE.MeshStandardMaterial({color:0x3d0a5c,roughness:0.65}));
+  head.position.y=3.0; catNapG.add(head);
+  // Gas mask
+  var mask=new THREE.Mesh(new THREE.SphereGeometry(0.38,10,10),
+    new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:0.3,metalness:0.7}));
+  mask.scale.z=0.7; mask.position.set(0,3.0,0.4); catNapG.add(mask);
+  var filter=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.08,0.3,8),
+    new THREE.MeshStandardMaterial({color:0x111111,roughness:0.2,metalness:0.9}));
+  filter.rotation.x=Math.PI/2; filter.position.set(0,2.85,0.72); catNapG.add(filter);
+  // Glowing eyes (red)
+  [-0.18,0.18].forEach(function(ox){
+    var eye=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,8),
+      new THREE.MeshStandardMaterial({color:0xff0000,emissive:0xff0000,emissiveIntensity:2.5}));
+    eye.position.set(ox,3.08,0.5); catNapG.add(eye);
+  });
+  // Cat ears
+  [-0.3,0.3].forEach(function(ox){
+    var ear=new THREE.Mesh(new THREE.ConeGeometry(0.15,0.32,6),
+      new THREE.MeshStandardMaterial({color:0x3d0a5c,roughness:0.65}));
+    ear.position.set(ox,3.52,0); catNapG.add(ear);
+  });
+  // Tail
+  var tail=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.02,1.8,8),
+    new THREE.MeshStandardMaterial({color:0x3d0a5c,roughness:0.65}));
+  tail.position.set(0,0.9,-0.5); tail.rotation.z=0.4; catNapG.add(tail);
+  // Claws (hands)
+  [-1,1].forEach(function(s){
+    var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.05,1.4,8),
+      new THREE.MeshStandardMaterial({color:0x3d0a5c,roughness:0.65}));
+    arm.position.set(s*0.7,1.7,0); arm.rotation.z=s*0.5; catNapG.add(arm);
+    for(var cl=0;cl<3;cl++){
+      var claw=new THREE.Mesh(new THREE.ConeGeometry(0.03,0.18,4),
+        new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.2}));
+      claw.position.set(s*1.1+cl*0.06*s,1.1,0.08*cl);
+      claw.rotation.z=s<0?-1.4:1.4; catNapG.add(claw);
+    }
+  });
+  // Red gas emitter glow
+  catNapGlow=new THREE.PointLight(0xcc0033,0,10);
+  catNapGlow.position.set(0,1.5,0); catNapG.add(catNapGlow);
+  catNapG.position.set(0,0,55); // starts in Dark Corridor
+  catNapG.rotation.y=Math.PI;
+  ch3Root.add(catNapG);
+}
+
+function collide3(pos,radius){
+  var x=pos.x,y=pos.y,z=pos.z;
+  for(var i=0;i<ch3Walls.length;i++){
+    var w=ch3Walls[i];
+    if(x>w.minX-radius&&x<w.maxX+radius&&y>w.minY-radius&&y<w.maxY+radius&&z>w.minZ-radius&&z<w.maxZ+radius){
+      var cx3=Math.max(w.minX,Math.min(w.maxX,x));
+      var cy3=Math.max(w.minY,Math.min(w.maxY,y));
+      var cz3=Math.max(w.minZ,Math.min(w.maxZ,z));
+      var dx3=x-cx3,dy3=y-cy3,dz3=z-cz3;
+      var dist3=Math.sqrt(dx3*dx3+dy3*dy3+dz3*dz3);
+      if(dist3<radius&&dist3>0.0001){
+        var push3=radius-dist3;
+        pos.x+=(dx3/dist3)*push3; pos.y+=(dy3/dist3)*push3; pos.z+=(dz3/dist3)*push3;
+        x=pos.x; y=pos.y; z=pos.z;
+      }
+    }
+  }
+}
+
+function updateGas(dt){
+  if(!ch3Built) return;
+  var px=camera.position.x, pz=camera.position.z;
+  var inGas=false;
+  gasClouds.forEach(function(gc){
+    var dx=px-gc.x, dz=pz-gc.z;
+    var dist=Math.sqrt(dx*dx+dz*dz);
+    if(dist<gc.r) inGas=true;
+    // Animate cloud opacity
+    gc.mesh.material.opacity=gc.base+Math.sin(Date.now()*0.001+gc.z)*0.06;
+  });
+  // CatNap himself emits gas
+  if(catNapG){
+    var cdx=px-catNapG.position.x, cdz=pz-catNapG.position.z;
+    if(Math.sqrt(cdx*cdx+cdz*cdz)<5) inGas=true;
+  }
+  if(inGas){
+    gasLevel=Math.min(1, gasLevel+dt*0.35);
+    gasDeath+=dt*0.5;
+    if(gasDeath>3) triggerDeadCh3();
+  } else {
+    gasLevel=Math.max(0, gasLevel-dt*0.25);
+    gasDeath=Math.max(0, gasDeath-dt*0.3);
+  }
+}
+
+function updateCatNap(dt){
+  if(!catNapG) return;
+  if(!catNapAwake){
+    catNapG.rotation.y+=dt*0.3;
+    return;
+  }
+  var pp=camera.position, cp=catNapG.position;
+  var dx=pp.x-cp.x, dz=pp.z-cp.z;
+  var dist=Math.sqrt(dx*dx+dz*dz);
+
+  // Growl
+  catNapGrowlTimer-=dt;
+  if(catNapGrowlTimer<=0){
+    catNapGrowlTimer=4+Math.random()*7;
+    if(dist<28) playGrowl(0.3+catNapAlert*0.5);
+  }
+  // Detect
+  var canSee=(dist<CATNAP_DETECT_CLOSE)||(catNapAlert>0&&dist<CATNAP_DETECT_FAR);
+  if(canSee){
+    catNapAlert=Math.min(1,catNapAlert+dt*1.5);
+    catNapLastKnown.set(pp.x,0,pp.z);
+  } else {
+    catNapAlert=Math.max(0,catNapAlert-dt*0.2);
+  }
+  if(catNapAlert>0.6)      catNapState='chase';
+  else if(catNapAlert>0.1){if(catNapState!=='search'){catNapState='search';catNapSearchTimer=6+Math.random()*4;}}
+  else                     catNapState='patrol';
+
+  var mx=0,mzc=0;
+  if(catNapState==='chase'){
+    if(dist>CATNAP_KILL){mx=dx/dist;mzc=dz/dist;}
+    if(dist>0.5) catNapG.rotation.y=Math.atan2(dx,dz);
+  } else if(catNapState==='search'){
+    catNapSearchTimer-=dt;
+    var slx=catNapLastKnown.x-cp.x, slz=catNapLastKnown.z-cp.z;
+    var sd=Math.sqrt(slx*slx+slz*slz);
+    if(sd>1){mx=slx/sd;mzc=slz/sd; catNapG.rotation.y=Math.atan2(slx,slz);}
+    if(catNapSearchTimer<=0) catNapState='patrol';
+  } else {
+    var wp=CATNAP_PATROL_WPS[catNapWpIdx];
+    if(wp){
+      var wpx=wp.x-cp.x, wpz=wp.z-cp.z, wpd=Math.sqrt(wpx*wpx+wpz*wpz);
+      if(wpd<2.5){ catNapWpIdx=(catNapWpIdx+1)%CATNAP_PATROL_WPS.length; }
+      else{ mx=wpx/wpd; mzc=wpz/wpd; catNapG.rotation.y=Math.atan2(wpx,wpz); }
+    }
+  }
+  var cnSpeed=catNapState==='chase'?(2.8+catNapAlert*4):catNapState==='search'?1.8:1.0;
+  cp.x+=mx*cnSpeed*dt; cp.z+=mzc*cnSpeed*dt;
+  cp.x=Math.max(-42,Math.min(42,cp.x));
+  cp.z=Math.max(-12,Math.min(90,cp.z));
+  cp.y=Math.sin(Date.now()*0.006)*0.05*(catNapAlert+0.2);
+
+  if(catNapState==='chase'){
+    catNapGlow.color.setHex(0xff0022); catNapGlow.intensity=2+catNapAlert*4;
+  } else {
+    catNapGlow.color.setHex(0x660033); catNapGlow.intensity=catNapAlert*1.5;
+  }
+  if(dist<CATNAP_KILL) triggerDeadCh3();
+}
+
+/* ── Ch3 interact ── */
+function nearbyObjectCh3(){
+  if(!ch3Built) return null;
+  var px=camera.position.x, pz=camera.position.z;
+  var R = gpForceInteract ? 999 : 4.5;
+  function d3(ax,az,bx,bz){var dx=ax-bx,dz=az-bz;return dx*dx+dz*dz;}
+  // Parts — check regardless of step order so grabpack can reach them
+  if(!ch3Parts.arm   && d3(px,pz, 20, 0)<R*R)  return 'part_arm';
+  if(!ch3Parts.eye   && d3(px,pz,-20, 0)<R*R)  return 'part_eye';
+  if(!ch3Parts.heart && d3(px,pz, 20,42)<R*R)  return 'part_heart';
+  if(ch3Parts.arm && ch3Parts.eye && ch3Parts.heart && ch3Step===3 && d3(px,pz,0,70)<R*R) return 'assemble';
+  if(ch3Step===4 && d3(px,pz,0,87)<(gpForceInteract?9999:R*R)) return 'exit3';
+  return null;
+}
+
+function tryInteractCh3(){
+  if(!started||paused||dead||won) return;
+  if(interactCooldown > 0) return;
+  var obj=nearbyObjectCh3();
+  if(!obj) return;
+  interactCooldown = 0.5;
+  if(obj==='part_arm'||obj==='part_eye'||obj==='part_heart'){
+    var partId=obj.replace('part_','');
+    if(ch3Parts[partId]) return; // already collected
+    ch3Parts[partId]=true;
+    // Hide the part
+    var found=ch3PartObjs.filter(function(p){return p.id===partId;})[0];
+    if(found){ found.group.visible=false; found.glow.visible=false; }
+    // Count collected parts and set step explicitly
+    var collected = (ch3Parts.arm?1:0)+(ch3Parts.eye?1:0)+(ch3Parts.heart?1:0);
+    ch3Step = collected; // 1, 2, or 3
+    // Update inventory slot
+    var partNames={arm:'Toy Arm',eye:'Toy Eye',heart:'Toy Heart'};
+    slotR.textContent = partNames[partId];
+    var sw3=document.getElementById('slot-wrap');
+    if(sw3){ sw3.classList.add('filled'); sw3.classList.remove('hi'); }
+    playPickupChime();
+    var nextObj = collected < 3 ? ch3Objectives[collected] : ch3Objectives[3];
+    setObjective(nextObj);
+    var msgs={arm:'Good \u2014 The Arm is yours. Find the Eye next (West Dorm).',
+              eye:'Two parts collected. The Heart awaits in the Therapy Room.',
+              heart:'All 3 parts found! Head to CatNap\u2019s Lair and assemble the Prototype!'};
+    showMsg('\u2795 Part Collected! ('+collected+'/3)', msgs[partId], 3500);
+    // Wake CatNap when first part taken
+    if(!catNapAwake){ catNapAwake=true; catNapState='patrol'; catNapAlert=0.2;
+      catNapGlow.intensity=1.0;
+      showMsg('\u26A0 He knows you\u2019re here\u2026','The gas is thickening. Move fast!',3500); }
+    heartbeatActive=true; playHeartbeat(0.4);
+  } else if(obj==='assemble'){
+    ch3Step=4;
+    setObjective(ch3Objectives[4]);
+    // Light up assembly table + exit
+    var sg=ch3AssembleG.userData.sign;
+    var ag=ch3AssembleG.userData.glow;
+    var bec=ch3AssembleG.userData.beacon;
+    if(sg) sg.material.emissiveIntensity=2.5;
+    if(ag){ ag.intensity=3; ag.color.setHex(0xffcc00); }
+    if(bec) bec.material.opacity=0.25;
+    if(ch3ExitBeacon){ ch3ExitBeacon.intensity=2; }
+    catNapState='chase'; catNapAlert=1.0;
+    showMsg('\u2605 PROTOTYPE REBUILT!','\u26A0 CatNap is ENRAGED \u2014 Sprint to the Exit!',5000);
+    heartbeatActive=true; playHeartbeat(0.9);
+  } else if(obj==='exit3'){
+    triggerWin3();
+  }
+}
+
+var CH3_LABELS={
+  part_arm:   '[E] Take the Arm',
+  part_eye:   '[E] Take the Eye',
+  part_heart: '[E] Take the Heart',
+  assemble:   '[E] Assemble the Prototype Toy',
+  exit3:      '[E] \uD83D\uDEAA Escape Playcare!'
+};
+
+function triggerDeadCh3(){
+  if(dead||won) return;
+  dead=true; stopHeartbeat();
+  if(document.exitPointerLock) document.exitPointerLock();
+  canvas.style.animation='shake 0.5s ease-out';
+  setTimeout(function(){canvas.style.animation='';},500);
+  playScream();
+  var jsEl=document.getElementById('jumpscare');
+  var flashEl=document.getElementById('js-flash');
+  // CatNap face (cat + gas mask emoji)
+  jsEl.querySelector('#jumpscare-face').textContent='\uD83D\uDC08';
+  jsEl.style.background='rgba(60,0,30,1)';
+  jsEl.style.display='flex'; flashEl.style.display='block';
+  jsEl.querySelector('#jumpscare-face').style.animation='none';
+  void jsEl.querySelector('#jumpscare-face').offsetWidth;
+  jsEl.querySelector('#jumpscare-face').style.animation='';
+  flashEl.style.animation='none';
+  void flashEl.offsetWidth;
+  flashEl.style.animation='';
+  setTimeout(function(){
+    jsEl.style.display='none';
+    jsEl.style.background='#000';
+    jsEl.querySelector('#jumpscare-face').textContent='\uD83D\uDE08';
+    document.getElementById('dead3').style.display='flex';
+  },1800);
+}
+
+function triggerWin3(){
+  if(dead||won) return;
+  won=true; stopHeartbeat();
+  if(document.exitPointerLock) document.exitPointerLock();
+  document.getElementById('win3').style.display='flex';
 }
 
 })();
