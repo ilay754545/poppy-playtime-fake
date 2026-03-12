@@ -120,9 +120,10 @@
     #dead button:hover,#win button:hover{transform:scale(1.05);}
 
     /* Jumpscare */
-    #jumpscare{position:fixed;inset:0;z-index:500;display:none;
+    #jumpscare{position:fixed;inset:0;z-index:500;display:none;overflow:hidden;
       background:#000;align-items:center;justify-content:center;flex-direction:column;}
-    #jumpscare-face{font-size:0px;line-height:1;text-align:center;
+    #jumpscare-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+    #jumpscare-face{font-size:0px;line-height:1;text-align:center;position:relative;z-index:2;
       animation:jsGrow 0.55s ease-out forwards;}
     @keyframes jsGrow{
       0%  {font-size:60px; opacity:0; transform:scale(0.3);}
@@ -131,7 +132,7 @@
       100%{font-size:280px; opacity:1; transform:scale(1);}
     }
     #js-flash{position:fixed;inset:0;background:#cc0000;z-index:499;
-      animation:jsFlash 0.45s ease-out forwards;pointer-events:none;}
+      animation:jsFlash 0.45s ease-out forwards;pointer-events:none;display:none;}
     @keyframes jsFlash{0%{opacity:1;}100%{opacity:0;}}
     @keyframes shake{
       0%,100%{transform:translate(0,0);}
@@ -142,6 +143,13 @@
       62%{transform:translate(-9px,4px);}
       75%{transform:translate(9px,-4px);}
       87%{transform:translate(-4px,2px);}
+    }
+    /* Rage flash (assembly) */
+    @keyframes rageFlash{0%{opacity:0.9;} 40%{opacity:0.6;} 100%{opacity:0;}}
+    /* Gas pulse on screen edges */
+    @keyframes gasPulse{
+      0%,100%{box-shadow:inset 0 0 80px 30px rgba(160,0,40,0.25);}
+      50%    {box-shadow:inset 0 0 140px 60px rgba(200,0,50,0.45);}
     }
 
     /* Flashlight HUD */
@@ -240,6 +248,16 @@
     .ch-badge-new{background:rgba(34,197,94,0.2);color:#4ade80;border:1px solid rgba(74,222,128,0.3);}
     .ch-badge-hot{background:rgba(219,39,119,0.2);color:#f472b6;border:1px solid rgba(244,114,182,0.35);}
     .ch-badge-done{background:rgba(167,139,250,0.15);color:#a78bfa;border:1px solid rgba(167,139,250,0.3);}
+    .ch-badge-final{background:rgba(251,146,60,0.18);color:#fb923c;border:1px solid rgba(251,146,60,0.4);
+      animation:badgePulse 1.8s ease-in-out infinite;}
+    @keyframes badgePulse{0%,100%{box-shadow:0 0 0 0 rgba(251,146,60,0.0);}
+      50%{box-shadow:0 0 10px 3px rgba(251,146,60,0.5);}}
+    .ch-card-4{background:linear-gradient(160deg,#0d0800 0%,#1a0500 60%,#0d0200 100%);
+      box-shadow:0 0 40px rgba(200,80,0,0.2);}
+    .ch-card-4:hover{box-shadow:0 0 65px rgba(251,146,60,0.5);}
+    .ch-card-4 .ch-title{color:#fb923c;}
+    .ch-card-4 .ch-btn{background:linear-gradient(135deg,#ea580c,#7c2d12);
+      color:#fff;box-shadow:0 0 20px rgba(234,88,12,0.5);}
     .mm-footer{font-size:11px;color:#333;letter-spacing:2px;text-transform:uppercase;}
     .mm-bg-huggy{position:absolute;bottom:-60px;right:-40px;font-size:340px;opacity:0.04;
       pointer-events:none;user-select:none;transform:rotate(-10deg);}
@@ -355,9 +373,18 @@
       <button class="ch-btn" id="play-ch3">&#9654;&nbsp; Play Chapter 3</button>
       <button class="trailer-btn" style="margin-top:8px;font-size:11px;padding:6px 16px;" onclick="openTrailer(3)">&#127916; Trailer</button>
     </div>
+    <!-- Chapter 4 -->
+    <div class="ch-card ch-card-4">
+      <div class="ch-badge ch-badge-final">FINAL</div>
+      <div class="ch-num">Chapter 4</div>
+      <div class="ch-title">&#9760; The Deep Below</div>
+      <div class="ch-desc">The Prototype awaits at the bottom.<br>Find 4 power cells &middot; Activate the Core<br>Face the God of the Factory &mdash; or become it.</div>
+      <button class="ch-btn" id="play-ch4">&#9654;&nbsp; Play Chapter 4</button>
+      <button class="trailer-btn" style="margin-top:8px;font-size:11px;padding:6px 16px;" onclick="openTrailer(4)">&#127916; Trailer</button>
+    </div>
   </div>
   <button id="dl-btn">&#11015;&#65039;&nbsp; Download Game</button>
-  <div class="mm-footer">&#9644; W A S D to move &nbsp;&middot;&nbsp; Mouse to look &nbsp;&middot;&nbsp; E to interact &nbsp;&middot;&nbsp; F flashlight &nbsp;&middot;&nbsp; <span style="color:#db2777;">Ch3 only:</span> <span style="color:#3b82f6;">LMB</span> Blue Grab &nbsp;&middot;&nbsp; <span style="color:#ef4444;">RMB</span> Red Grab &#9644;</div>
+  <div class="mm-footer">&#9644; W A S D &nbsp;&middot;&nbsp; Mouse &nbsp;&middot;&nbsp; E interact &nbsp;&middot;&nbsp; F flashlight &nbsp;&middot;&nbsp; Shift sprint &nbsp;&middot;&nbsp; <span style="color:#fb923c;">Ch4:</span> <span style="color:#fb923c;">LMB/RMB</span> Grabpack &#9644;</div>
 </div>
 
 <!-- â”€â”€â”€ CHAPTER 1 INTRO â”€â”€â”€ -->
@@ -516,9 +543,17 @@
   </div>
 </div>
 
+<!-- GAS SCREEN OVERLAY (Chapter 3) -->
+<div id="gas-overlay" style="position:fixed;inset:0;z-index:150;pointer-events:none;display:none;
+  background:radial-gradient(ellipse at center,rgba(120,0,30,0.0) 20%,rgba(180,0,50,0.55) 100%);
+  mix-blend-mode:screen;transition:opacity .3s;"></div>
+<canvas id="gas-distort" style="position:fixed;inset:0;z-index:151;pointer-events:none;
+  width:100%;height:100%;opacity:0;transition:opacity .5s;"></canvas>
+
 <!-- JUMPSCARE OVERLAY -->
 <div id="js-flash"></div>
 <div id="jumpscare">
+  <canvas id="jumpscare-canvas" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
   <div id="jumpscare-face">&#128520;</div>
 </div>
 
@@ -602,37 +637,170 @@
 
 <!-- CHAPTER 3 DEATH SCREEN -->
 <div id="dead3" style="position:fixed;inset:0;z-index:300;display:none;flex-direction:column;
-  align-items:center;justify-content:center;text-align:center;color:#fff;
-  background:rgba(60,0,30,0.97);">
-  <h1 style="font-size:64px;text-shadow:0 0 40px #f472b6;letter-spacing:2px;">&#128584; ASLEEP</h1>
-  <p style="font-size:16px;color:#ddd;margin:14px 0 26px;max-width:420px;line-height:1.7;">
-    The red gas took hold&hellip;<br>CatNap dragged you into his eternal dream.</p>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
-    <button onclick="location.reload()" style="padding:12px 36px;font-size:17px;font-weight:bold;
-      background:#fff;color:#111;border:none;border-radius:10px;cursor:pointer;">&#8635;&nbsp; Try Again</button>
-    <button onclick="showMainMenu()" style="padding:12px 36px;font-size:17px;font-weight:bold;
-      background:#333;color:#ccc;border:none;border-radius:10px;cursor:pointer;">&#127968;&nbsp; Main Menu</button>
+  align-items:center;justify-content:center;text-align:center;color:#fff;">
+  <canvas id="dead3-bg" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+  <div style="position:relative;z-index:2;">
+    <div style="font-size:80px;margin-bottom:10px;animation:jsGrow 0.6s ease-out forwards;">&#128584;</div>
+    <h1 style="font-size:72px;font-weight:900;letter-spacing:4px;
+      text-shadow:0 0 60px #ff0044,0 0 120px #8b0033;color:#ff4488;margin-bottom:6px;">DREAMING</h1>
+    <p style="font-size:13px;color:#9d4466;letter-spacing:4px;text-transform:uppercase;margin-bottom:20px;">THE GAS TOOK HOLD</p>
+    <p style="font-size:16px;color:#ddd;margin:0 0 28px;max-width:460px;line-height:1.85;
+      text-shadow:0 1px 8px #000;">
+      CatNap&apos;s red gas seeped into your lungs&hellip;<br>
+      You drifted into his eternal nightmare.<br>
+      <em style="color:#6b3355;font-size:13px;">The children never woke up either.</em>
+    </p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;">
+      <button onclick="location.reload()" style="padding:13px 40px;font-size:17px;font-weight:bold;
+        background:linear-gradient(135deg,#db2777,#7c2d55);color:#fff;border:none;
+        border-radius:50px;cursor:pointer;box-shadow:0 0 28px rgba(219,39,119,0.6);
+        transition:transform .15s;" onmouseover="this.style.transform='scale(1.07)'" onmouseout="this.style.transform=''">
+        &#8635;&nbsp; Wake Up</button>
+      <button onclick="showMainMenu()" style="padding:13px 40px;font-size:17px;font-weight:bold;
+        background:rgba(255,255,255,0.06);color:#aaa;border:1px solid rgba(255,255,255,0.15);
+        border-radius:50px;cursor:pointer;transition:transform .15s;"
+        onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform=''">
+        &#127968;&nbsp; Main Menu</button>
+    </div>
   </div>
 </div>
 
 <!-- CHAPTER 3 WIN SCREEN -->
 <div id="win3" style="position:fixed;inset:0;z-index:300;display:none;flex-direction:column;
-  align-items:center;justify-content:center;text-align:center;color:#fff;
-  background:radial-gradient(ellipse at center,#1a0018 0%,#000 100%);">
-  <h1 style="font-size:54px;color:#f472b6;text-shadow:0 0 36px #be185d;letter-spacing:2px;">&#9733; AWAKENED!</h1>
-  <p style="font-size:16px;color:#ddd;margin:14px 0 26px;max-width:440px;line-height:1.7;">
-    You rebuilt the Prototype toy and shattered CatNap&apos;s dream.<br>
-    Playcare is quiet once more. You made it out alive.</p>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
-    <button onclick="location.reload()" style="padding:12px 36px;font-size:17px;font-weight:bold;
-      background:#fff;color:#111;border:none;border-radius:10px;cursor:pointer;">&#9654;&nbsp; Play Again</button>
-    <button onclick="showMainMenu()" style="padding:12px 36px;font-size:17px;font-weight:bold;
-      background:#333;color:#ccc;border:none;border-radius:10px;cursor:pointer;">&#127968;&nbsp; Main Menu</button>
+  align-items:center;justify-content:center;text-align:center;color:#fff;">
+  <canvas id="win3-bg" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+  <div style="position:relative;z-index:2;">
+    <div style="font-size:60px;margin-bottom:10px;">&#9889;</div>
+    <h1 style="font-size:66px;font-weight:900;letter-spacing:4px;
+      color:#f472b6;text-shadow:0 0 60px #db2777,0 0 120px #9d174d;margin-bottom:6px;">AWAKENED!</h1>
+    <p style="font-size:13px;color:#9d174d;letter-spacing:4px;text-transform:uppercase;margin-bottom:20px;">HOUR OF JOY — COMPLETE</p>
+    <p style="font-size:16px;color:#ddd;margin:0 0 28px;max-width:480px;line-height:1.85;">
+      You rebuilt the Prototype and shattered CatNap&apos;s dream.<br>
+      The halls of Playcare fall silent at last.<br>
+      <em style="color:#7c3d5c;font-size:13px;">But something deeper stirs in the dark below&hellip;</em>
+    </p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;">
+      <button onclick="location.reload()" style="padding:13px 40px;font-size:17px;font-weight:bold;
+        background:linear-gradient(135deg,#db2777,#7c2d55);color:#fff;border:none;
+        border-radius:50px;cursor:pointer;box-shadow:0 0 28px rgba(219,39,119,0.6);
+        transition:transform .15s;" onmouseover="this.style.transform='scale(1.07)'" onmouseout="this.style.transform=''">
+        &#9654;&nbsp; Play Again</button>
+      <button onclick="showMainMenu()" style="padding:13px 40px;font-size:17px;font-weight:bold;
+        background:rgba(255,255,255,0.06);color:#aaa;border:1px solid rgba(255,255,255,0.15);
+        border-radius:50px;cursor:pointer;transition:transform .15s;"
+        onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform=''">
+        &#127968;&nbsp; Main Menu</button>
+    </div>
   </div>
 </div>
 
-<!-- PAUSE OVERLAY -->
-<div id="pause">
+<!-- ─── CHAPTER 4 INTRO ─── -->
+<div id="intro4" style="display:none;position:fixed;inset:0;z-index:200;
+  background:radial-gradient(ellipse at 50% 40%,#100500 0%,#000 100%);
+  flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;text-align:center;padding:20px;">
+  <div style="font-size:13px;color:#ea580c;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;">Chapter 4</div>
+  <h1 style="font-size:52px;font-weight:900;color:#fb923c;letter-spacing:4px;margin-bottom:6px;
+    text-shadow:0 0 40px #ea580c,0 0 80px #7c2d12;">THE DEEP BELOW</h1>
+  <h2 style="font-size:18px;color:#fed7aa;margin-bottom:14px;">The Core Chamber &mdash; Final Descent</h2>
+  <div class="intro-layout">
+    <div style="position:relative;" class="intro-preview" id="prev4-wrap" onclick="openTrailer(4)">
+      <canvas id="prev4" width="320" height="180"></canvas>
+      <span class="intro-preview-label" style="color:#fb923c;">&#9654; CH.4 PREVIEW</span>
+      <span class="prev-play">&#9654;</span>
+    </div>
+    <div class="intro-text-col">
+      <button class="trailer-btn" style="margin-bottom:14px;border-color:rgba(251,146,60,0.4);color:#fb923c;" onclick="openTrailer(4)">&#127916;&nbsp; Watch Trailer</button>
+      <p style="color:#666;font-size:13px;max-width:360px;line-height:1.9;margin-bottom:16px;">
+        You descend past the ruins of Playcare into the ancient Core Chamber.<br>
+        Find <strong style="color:#fb923c;">4 power cells</strong>, activate the Prototype Core, and shatter the machine god.<br>
+        <em style="color:#444;font-size:12px;">The Prototype has been waiting for you. It remembers everything.</em>
+      </p>
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);
+        border-radius:14px;padding:14px 24px;font-size:13px;color:#bbb;text-align:left;
+        margin-bottom:22px;line-height:2.2;min-width:280px;">
+        <span style="color:#fb923c;font-weight:bold;">W A S D</span> &mdash; Move &nbsp;&nbsp;&nbsp;
+        <span style="color:#fb923c;font-weight:bold;">Mouse</span> &mdash; Look<br>
+        <span style="color:#fb923c;font-weight:bold;">E</span> &mdash; Interact &nbsp;&nbsp;&nbsp;
+        <span style="color:#fb923c;font-weight:bold;">Shift</span> &mdash; Sprint<br>
+        <span style="color:#fb923c;font-weight:bold;">F</span> &mdash; Flashlight &nbsp;&nbsp;&nbsp;
+        <span style="color:#fb923c;font-weight:bold;">Esc</span> &mdash; Pause<br>
+        <span style="color:#3b82f6;font-weight:bold;">LMB</span> &mdash; Blue Grabpack &nbsp;&nbsp;&nbsp;
+        <span style="color:#ef4444;font-weight:bold;">RMB</span> &mdash; Red Grabpack<br>
+        <div style="font-size:11px;color:#444;margin-top:6px;">&#9760; Avoid the Prototype &mdash; it stalks every shadow</div>
+      </div>
+      <button id="start-btn4" style="padding:14px 52px;font-size:20px;font-weight:bold;letter-spacing:2px;
+        background:linear-gradient(135deg,#ea580c,#7c2d12);color:#fff;border:none;
+        border-radius:50px;cursor:pointer;box-shadow:0 0 32px rgba(234,88,12,0.55);
+        transition:transform .15s,box-shadow .15s;"
+        onmouseover="this.style.transform='scale(1.07)'"
+        onmouseout="this.style.transform=''">
+        &#9654;&nbsp; FACE THE PROTOTYPE
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- CHAPTER 4 DEATH SCREEN -->
+<div id="dead4" style="position:fixed;inset:0;z-index:300;display:none;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;color:#fff;">
+  <canvas id="dead4-bg" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+  <div style="position:relative;z-index:2;">
+    <div style="font-size:80px;margin-bottom:10px;animation:jsGrow 0.6s ease-out forwards;">&#9760;</div>
+    <h1 style="font-size:72px;font-weight:900;letter-spacing:4px;
+      text-shadow:0 0 60px #ff6000,0 0 120px #7c2d12;color:#fb923c;margin-bottom:6px;">ASSIMILATED</h1>
+    <p style="font-size:13px;color:#92400e;letter-spacing:4px;text-transform:uppercase;margin-bottom:20px;">THE PROTOTYPE CONSUMED YOU</p>
+    <p style="font-size:16px;color:#ddd;margin:0 0 28px;max-width:460px;line-height:1.85;
+      text-shadow:0 1px 8px #000;">
+      The machine god tore you apart and rebuilt you as something new&hellip;<br>
+      Another broken toy for its collection.<br>
+      <em style="color:#6b3a1a;font-size:13px;">No one has ever reached the surface again.</em>
+    </p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;">
+      <button onclick="location.reload()" style="padding:13px 40px;font-size:17px;font-weight:bold;
+        background:linear-gradient(135deg,#ea580c,#7c2d12);color:#fff;border:none;
+        border-radius:50px;cursor:pointer;box-shadow:0 0 28px rgba(234,88,12,0.6);
+        transition:transform .15s;" onmouseover="this.style.transform='scale(1.07)'" onmouseout="this.style.transform=''">
+        &#8635;&nbsp; Try Again</button>
+      <button onclick="showMainMenu()" style="padding:13px 40px;font-size:17px;font-weight:bold;
+        background:rgba(255,255,255,0.06);color:#aaa;border:1px solid rgba(255,255,255,0.15);
+        border-radius:50px;cursor:pointer;transition:transform .15s;"
+        onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform=''">
+        &#127968;&nbsp; Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHAPTER 4 WIN SCREEN -->
+<div id="win4" style="position:fixed;inset:0;z-index:300;display:none;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;color:#fff;">
+  <canvas id="win4-bg" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+  <div style="position:relative;z-index:2;">
+    <div style="font-size:60px;margin-bottom:10px;">&#127775;</div>
+    <h1 style="font-size:60px;font-weight:900;letter-spacing:4px;
+      color:#fb923c;text-shadow:0 0 60px #ea580c,0 0 120px #7c2d12;margin-bottom:6px;">PROTOTYPE SHATTERED</h1>
+    <p style="font-size:13px;color:#ea580c;letter-spacing:4px;text-transform:uppercase;margin-bottom:20px;">THE DEEP BELOW &mdash; COMPLETE</p>
+    <p style="font-size:16px;color:#ddd;margin:0 0 28px;max-width:480px;line-height:1.85;">
+      You destroyed the machine god and escaped the Core Chamber.<br>
+      The factory is silent at last. Every toy is free.<br>
+      <em style="color:#7c3a10;font-size:13px;">You are the only one who ever made it out.</em>
+    </p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;">
+      <button onclick="location.reload()" style="padding:13px 40px;font-size:17px;font-weight:bold;
+        background:linear-gradient(135deg,#ea580c,#7c2d12);color:#fff;border:none;
+        border-radius:50px;cursor:pointer;box-shadow:0 0 28px rgba(234,88,12,0.6);
+        transition:transform .15s;" onmouseover="this.style.transform='scale(1.07)'" onmouseout="this.style.transform=''">
+        &#9654;&nbsp; Play Again</button>
+      <button onclick="showMainMenu()" style="padding:13px 40px;font-size:17px;font-weight:bold;
+        background:rgba(255,255,255,0.06);color:#aaa;border:1px solid rgba(255,255,255,0.15);
+        border-radius:50px;cursor:pointer;transition:transform .15s;"
+        onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform=''">
+        &#127968;&nbsp; Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY --><div id="pause">
   <h1>&#9646;&#9646; PAUSED</h1>
   <p>The factory waits for your return&hellip;</p>
   <div>
@@ -652,7 +820,7 @@
 <script>
 // Global accessible main-menu toggle (called from onclick attributes)
 function showMainMenu(){
-  ['dead','win','dead2','win2','dead3','win3','pause'].forEach(function(id){
+  ['dead','win','dead2','win2','dead3','win3','dead4','win4','pause'].forEach(function(id){
     var el = document.getElementById(id);
     if(el) el.style.display = 'none';
   });
@@ -796,7 +964,8 @@ document.addEventListener('DOMContentLoaded', function(){
   var TRAILERS = {
     1: buildTrailerCh1,
     2: buildTrailerCh2,
-    3: buildTrailerCh3
+    3: buildTrailerCh3,
+    4: buildTrailerCh4
   };
 
   window.openTrailer = function(ch){
@@ -2055,6 +2224,255 @@ document.addEventListener('DOMContentLoaded', function(){
   })();
 
 
+
+  /* ── Chapter 4 Trailer ── */
+  function buildTrailerCh4(cx, W, H){
+    var DURATION=22;
+    var sparks=[];
+    for(var i=0;i<60;i++) sparks.push({x:rand(0,W),y:rand(0,H),vx:rand(-0.3,0.3),vy:rand(-0.3,0.3),a:rand(0.1,0.5),r:rand(0.5,2),phase:rand(0,Math.PI*2)});
+
+    return function(t){
+      cx.clearRect(0,0,W,H);
+      var sc=t/DURATION;
+
+      /* 0-1.5: Cold open */
+      if(t<1.5){
+        cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
+        var a0=clamp(t/0.4,0,1)*clamp((1.5-t)/0.3,0,1);
+        cx.save(); cx.globalAlpha=a0; cx.textAlign='center';
+        cx.fillStyle='#1a0800'; cx.font='bold '+(W*0.022)+'px monospace';
+        cx.fillText('MOONFLOWER STUDIOS PRESENTS',W/2,H/2);
+        cx.restore(); filmGrain(cx,W,H,0.04); return sc;
+      }
+
+      /* 1.5-4: Shaft descent — falling into darkness */
+      if(t<4){
+        var p=(t-1.5)/2.5;
+        var speed=(t-1.5)*65;
+        cx.fillStyle='#060200'; cx.fillRect(0,0,W,H);
+        cx.strokeStyle='rgba(80,30,0,0.35)'; cx.lineWidth=1.5;
+        for(var yi=-80;yi<H+80;yi+=80){
+          var yy=(yi+speed)%H;
+          cx.beginPath(); cx.moveTo(W*0.3,yy); cx.lineTo(W*0.3,yy+55); cx.stroke();
+          cx.beginPath(); cx.moveTo(W*0.7,yy); cx.lineTo(W*0.7,yy+55); cx.stroke();
+        }
+        var bg=cx.createRadialGradient(W/2,H,0,W/2,H,H*0.9);
+        bg.addColorStop(0,'rgba(200,60,0,0.35)'); bg.addColorStop(1,'rgba(0,0,0,0)');
+        cx.fillStyle=bg; cx.fillRect(0,0,W,H);
+        sparks.forEach(function(s){
+          s.y+=2; if(s.y>H+10) s.y=-10;
+          cx.fillStyle='rgba(255,80,0,'+(s.a*0.7)+')';
+          cx.beginPath(); cx.arc(s.x,s.y,s.r,0,Math.PI*2); cx.fill();
+        });
+        cx.save(); cx.globalAlpha=0.25; cx.textAlign='center';
+        cx.fillStyle='rgba(255,80,0,0.7)'; cx.font=(W*0.016)+'px monospace';
+        cx.fillText('DESCENDING  '+Math.floor((t-1.5)*145)+' m',W/2,H*0.9);
+        cx.restore();
+        vignette(cx,W,H,0.82);
+        if(p<0.25) fadeRect(cx,W,H,1-p/0.25);
+        scanlines(cx,W,H,0.05); filmGrain(cx,W,H,0.03); return sc;
+      }
+
+      /* 4-5.5: Beat flash "THE" + "THE MACHINE" */
+      if(t<5.5){
+        var p2=(t-4)/1.5;
+        if(t<4.3){
+          var fa=clamp(1-(t-4)/0.25,0,1);
+          cx.fillStyle='#ff4400'; cx.fillRect(0,0,W,H);
+          cx.save(); cx.globalAlpha=1-fa; cx.textAlign='center';
+          cx.font='bold '+Math.round(H*0.15)+'px Georgia,serif';
+          cx.fillStyle='#000'; cx.fillText('THE',W/2,H*0.54); cx.restore();
+        } else {
+          cx.fillStyle='#040100'; cx.fillRect(0,0,W,H);
+          var pg2=cx.createRadialGradient(W/2,H/2,0,W/2,H/2,H*0.5);
+          pg2.addColorStop(0,'rgba(80,20,0,0.2)'); pg2.addColorStop(1,'rgba(0,0,0,0)');
+          cx.fillStyle=pg2; cx.fillRect(0,0,W,H);
+          var g2=clamp((p2-0.2)/0.35,0,1);
+          cx.save(); cx.globalAlpha=g2; cx.textAlign='center';
+          cx.font='bold '+Math.round(H*0.12)+'px Georgia,serif';
+          cx.fillStyle='#fed7aa'; cx.shadowColor='#ea580c'; cx.shadowBlur=20;
+          cx.fillText('THE MACHINE',W/2,H*0.5); cx.shadowBlur=0; cx.restore();
+          vignette(cx,W,H);
+        }
+        scanlines(cx,W,H,0.04); filmGrain(cx,W,H,0.03); return sc;
+      }
+
+      /* 5.5-7: "REMEMBERS EVERYTHING." */
+      if(t<7){
+        var p3=(t-5.5)/1.5;
+        if(t<5.8){
+          var fa3=clamp(1-(t-5.5)/0.25,0,1);
+          cx.fillStyle='#ff6600'; cx.fillRect(0,0,W,H);
+          cx.save(); cx.globalAlpha=1-fa3; cx.textAlign='center';
+          cx.font='bold '+Math.round(H*0.1)+'px Georgia,serif';
+          cx.fillStyle='#000'; cx.fillText('REMEMBERS EVERYTHING.',W/2,H*0.54); cx.restore();
+        } else {
+          cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
+          var gv3=p3<0.35?(1-p3/0.35)*2.5:0;
+          cx.save(); applyShake(cx,gv3*5);
+          glitchText(cx,'REMEMBERS EVERYTHING.',W/2,H*0.5,'bold '+Math.round(H*0.1)+'px Georgia,serif','#fb923c',gv3);
+          cx.restore();
+          if(p3>0.82) fadeRect(cx,W,H,(p3-0.82)/0.18);
+        }
+        scanlines(cx,W,H,0.04); filmGrain(cx,W,H,0.04); return sc;
+      }
+
+      /* 7-8: "IT BUILT ITSELF FROM THE DEAD." */
+      if(t<8){
+        var p4=(t-7)/1;
+        cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
+        var ta4=clamp((p4-0.2)/0.3,0,1)*clamp((0.88-p4)/0.18,0,1);
+        cx.save(); cx.globalAlpha=ta4; cx.textAlign='center';
+        cx.font='bold '+Math.round(H*0.062)+'px monospace';
+        cx.fillStyle='rgba(255,120,0,0.85)';
+        cx.fillText('IT BUILT ITSELF FROM THE DEAD.',W/2,H*0.5);
+        cx.restore(); filmGrain(cx,W,H,0.05); return sc;
+      }
+
+      /* 8-10: Prototype eye reveal */
+      if(t<10){
+        var p5=(t-8)/2;
+        cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
+        var eyeScale=lerp(0,1,clamp(p5/0.35,0,1));
+        [[W/2-W*0.14,H/2-H*0.06],[W/2+W*0.14,H/2-H*0.06],[W/2-W*0.05,H/2+H*0.05],[W/2+W*0.18,H/2+H*0.03]].forEach(function(ep,ei){
+          var ew=W*0.06*eyeScale*(0.8+Math.sin(t*6+ei)*0.2);
+          var eh=H*0.03*eyeScale;
+          var ea5=clamp(p5/0.4,0,1)*(0.7+Math.sin(t*8+ei)*0.3);
+          var eg=cx.createRadialGradient(ep[0],ep[1],0,ep[0],ep[1],ew);
+          eg.addColorStop(0,'rgba(255,80,0,'+ea5+')');
+          eg.addColorStop(0.4,'rgba(180,30,0,0.5)');
+          eg.addColorStop(1,'rgba(0,0,0,0)');
+          cx.fillStyle=eg; cx.beginPath(); cx.ellipse(ep[0],ep[1],ew,eh*2.2,0,0,Math.PI*2); cx.fill();
+          cx.fillStyle='rgba(255,70,0,'+ea5+')';
+          cx.beginPath(); cx.ellipse(ep[0],ep[1],ew,eh,0,0,Math.PI*2); cx.fill();
+          cx.fillStyle='rgba(4,2,0,0.95)';
+          cx.beginPath(); cx.ellipse(ep[0],ep[1],ew*0.2,eh*1.15,0,0,Math.PI*2); cx.fill();
+        });
+        var heartbeat=Math.sin(t*8)>0.8?0.9:0;
+        if(heartbeat>0) fadeRect(cx,W,H,0.12,'rgba(255,40,0,1)');
+        vignette(cx,W,H,0.88);
+        filmGrain(cx,W,H,0.04);
+        if(p5>0.9) fadeRect(cx,W,H,(p5-0.9)/0.1);
+        return sc;
+      }
+
+      /* 10-11: "RETRIEVE 4 POWER CELLS" */
+      if(t<11){
+        cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
+        var ta6=clamp((t-10.2)/0.3,0,1)*clamp((10.9-t)/0.2,0,1);
+        cx.save(); cx.globalAlpha=ta6; cx.textAlign='center';
+        cx.font='bold '+Math.round(H*0.06)+'px monospace';
+        cx.fillStyle='rgba(255,120,0,0.8)';
+        cx.fillText('RETRIEVE 4 POWER CELLS',W/2,H*0.5);
+        cx.restore(); filmGrain(cx,W,H,0.05); return sc;
+      }
+
+      /* 11-13: Running corridor shot (fast VHS) */
+      if(t<13){
+        var p7=(t-11)/2;
+        cx.fillStyle='#050100'; cx.fillRect(0,0,W,H);
+        var pan=p7*W*0.06;
+        cx.save(); cx.translate(pan,0);
+        cx.strokeStyle='rgba(80,25,0,0.3)'; cx.lineWidth=1;
+        for(var xp=0;xp<=W;xp+=50){
+          cx.beginPath(); cx.moveTo(xp,H); cx.lineTo(W/2+pan*0.5,H*0.52); cx.stroke();
+        }
+        cx.fillStyle='rgba(8,3,0,0.9)'; cx.fillRect(-W,0,W*3,H*0.52);
+        sparks.forEach(function(s){
+          s.x+=s.vx*1.5; s.y+=s.vy*1.5;
+          if(s.x<-W)s.x=W*2; if(s.x>W*2)s.x=-W; if(s.y<0)s.y=H; if(s.y>H)s.y=0;
+          cx.fillStyle='rgba(255,80,0,'+(s.a*(0.4+Math.sin(t*4+s.phase)*0.4))+')';
+          cx.beginPath(); cx.arc(s.x,s.y,s.r,0,Math.PI*2); cx.fill();
+        });
+        cx.restore();
+        vignette(cx,W,H,0.82);
+        if(Math.random()>0.85){
+          cx.save(); cx.globalAlpha=rand(0.1,0.25);
+          cx.fillStyle='rgba(255,80,0,0.5)';
+          var glitchY=rand(0,H); var glitchH2=rand(2,8);
+          cx.fillRect(rand(-20,0),glitchY,W+40,glitchH2);
+          cx.restore();
+        }
+        scanlines(cx,W,H,0.06); filmGrain(cx,W,H,0.04); return sc;
+      }
+
+      /* 13-14.5: Fast beat montage */
+      if(t<14.5){
+        var p8=(t-13)/1.5;
+        var beat8=Math.floor(p8*4);
+        var beatT=(p8*4)%1;
+        var bCols4=['#cc4400','#882200','#ff4400','#441100'];
+        var bTexts4=['COLLECT POWER CELLS','ACTIVATE THE CORE','FACE THE PROTOTYPE','ESCAPE THE DEEP'];
+        if(beatT<0.12){
+          cx.fillStyle=bCols4[beat8]||'#cc4400'; cx.fillRect(0,0,W,H);
+          var ts3=2.5-beatT/0.12*1.5;
+          cx.save(); cx.translate(W/2,H*0.5); cx.scale(ts3,ts3); cx.translate(-W/2,-H*0.5);
+          cx.textAlign='center'; cx.font='bold '+Math.round(H*0.1)+'px monospace';
+          cx.fillStyle='#fff'; cx.fillText(bTexts4[beat8]||'',W/2,H*0.52); cx.restore();
+        } else {
+          cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
+          var ta8=clamp((beatT-0.12)/0.15,0,1)*clamp((1-beatT)/0.2,0,1);
+          cx.save(); cx.globalAlpha=ta8; cx.textAlign='center';
+          cx.font='bold '+Math.round(H*0.09)+'px monospace';
+          cx.fillStyle='#fb923c'; cx.shadowColor='#fb923c'; cx.shadowBlur=18;
+          cx.fillText(bTexts4[beat8]||'',W/2,H*0.52); cx.shadowBlur=0; cx.restore();
+          vignette(cx,W,H,0.7);
+        }
+        filmGrain(cx,W,H,0.04); return sc;
+      }
+
+      /* 14.5-17: Objective card */
+      if(t<17){
+        var p9=(t-14.5)/2.5;
+        cx.fillStyle='#040100'; cx.fillRect(0,0,W,H);
+        var og=cx.createRadialGradient(W/2,H/2,0,W/2,H/2,H*0.5);
+        og.addColorStop(0,'rgba(100,30,0,0.22)'); og.addColorStop(1,'rgba(0,0,0,0)');
+        cx.fillStyle=og; cx.fillRect(0,0,W,H);
+        var oa=clamp(p9/0.25,0,1);
+        cx.fillStyle='rgba(200,60,0,0.45)';
+        cx.fillRect(W*0.12,H*0.36,W*0.76*(p9<0.4?p9/0.4:1),1.5);
+        cx.fillRect(W*0.12,H*0.64,W*0.76*(p9<0.4?p9/0.4:1),1.5);
+        cx.save(); cx.globalAlpha=oa; cx.textAlign='center';
+        cx.fillStyle='rgba(255,90,0,0.8)'; cx.font=(W*0.017)+'px monospace';
+        cx.fillText('FINAL OBJECTIVE',W/2,H*0.32);
+        cx.fillStyle='#fff'; cx.font='bold '+(H*0.092)+'px Georgia,serif';
+        cx.shadowColor='#fb923c'; cx.shadowBlur=22;
+        cx.fillText('DESTROY THE PROTOTYPE',W/2,H*0.5);
+        cx.shadowBlur=0;
+        cx.fillStyle='rgba(255,160,80,0.55)'; cx.font=(W*0.016)+'px monospace';
+        cx.fillText('Find 4 cells  \u00B7  Activate Core  \u00B7  Escape alive',W/2,H*0.59);
+        cx.restore();
+        var eyeGlow=cx.createRadialGradient(W/2,H*0.15,0,W/2,H*0.15,H*0.3);
+        eyeGlow.addColorStop(0,'rgba(255,60,0,'+(0.07+0.05*Math.sin(t*2.8))+')');
+        eyeGlow.addColorStop(1,'rgba(0,0,0,0)');
+        cx.fillStyle=eyeGlow; cx.fillRect(0,0,W,H);
+        vignette(cx,W,H,0.78);
+        if(p9>0.88) fadeRect(cx,W,H,(p9-0.88)/0.12);
+        scanlines(cx,W,H,0.04); filmGrain(cx,W,H,0.03); return sc;
+      }
+
+      /* 17-22: CTA */
+      if(t<=DURATION){
+        var p10=(t-17)/5;
+        cx.fillStyle='#000'; cx.fillRect(0,0,W,H);
+        var ctaA=clamp(p10/0.3,0,1)*(p10>0.88?1-(p10-0.88)/0.12:1);
+        cx.save(); cx.globalAlpha=ctaA; cx.textAlign='center';
+        cx.fillStyle='rgba(120,40,0,0.55)'; cx.font=(W*0.016)+'px monospace';
+        cx.fillText('MOONFLOWER STUDIOS',W/2,H*0.35);
+        cx.fillStyle='#fb923c'; cx.font='bold '+(W*0.068)+'px Georgia,serif';
+        cx.shadowColor='#fb923c'; cx.shadowBlur=45;
+        cx.fillText('PLAYTIME FACTORY',W/2,H*0.5);
+        cx.shadowBlur=0;
+        cx.fillStyle='rgba(255,255,255,0.5)'; cx.font=(W*0.019)+'px monospace';
+        cx.fillText('CHAPTER 4  \u00B7  THE DEEP BELOW',W/2,H*0.6);
+        cx.fillStyle='rgba(255,255,255,0.22)'; cx.font=(W*0.013)+'px monospace';
+        cx.fillText('\u25B6  Play Now  \u00B7  F to Fullscreen',W/2,H*0.72);
+        cx.restore();
+        scanlines(cx,W,H,0.03); filmGrain(cx,W,H,0.02); return sc;
+      }
+      return 1;
+    };
+  }
 
 }); // end DOMContentLoaded
 </script>
@@ -3574,8 +3992,12 @@ function startChapter3(){
   catNapAlert = 0;
   catNapState = 'patrol';
   catNapWpIdx = 0;
+  catNapRageMode = false;
   gasLevel    = 0;
   gasDeath    = 0;
+  stopGasDistort();
+  var govl=document.getElementById('gas-overlay'); if(govl) govl.style.display='none';
+  var gwarn=document.getElementById('gas-warning'); if(gwarn) gwarn.style.opacity='0';
   // Place camera at Ch3 start â€” Orphanage entrance
   camera.position.set(0, 1.7, -2);
   yaw   = 0;
@@ -3597,7 +4019,10 @@ function startChapter3(){
   }
   if(ch3ExitBeacon){ ch3ExitBeacon.intensity=0; }
   // Reset CatNap position and glow
-  if(catNapG){ catNapG.position.set(0,0,55); catNapG.rotation.y=Math.PI; catNapGlow.intensity=0; }
+  if(catNapG){ catNapG.position.set(0,0,55); catNapG.rotation.y=Math.PI; catNapGlow.intensity=0;
+    if(catNapG._puffTimer!==undefined) catNapG._puffTimer=0; }
+  var gw=document.getElementById('gas-wrap');
+  if(gw){ gw.style.borderColor='rgba(220,0,60,0.45)'; gw.style.boxShadow='0 0 18px rgba(180,0,50,0.35)'; }
   // Reset inventory display
   slotR.textContent='Empty';
   var sw3Reset=document.getElementById('slot-wrap');
@@ -3677,6 +4102,7 @@ function animate(){
     if(currentChapter === 1)      collide(camera.position, 0.45);
     else if(currentChapter === 2) collide2(camera.position, 0.45);
     else if(currentChapter === 3) collide3(camera.position, 0.45);
+    else if(currentChapter === 4 && typeof collide4==='function') collide4(camera.position, 0.45);
     if(huggyAwake || step > 0 || currentChapter >= 2) playStep(sprinting);
   }
   camera.position.y = 1.7;
@@ -3687,6 +4113,9 @@ function animate(){
   } else if(currentChapter === 2){
     camera.position.x = Math.max(-38,  Math.min(38,  camera.position.x));
     camera.position.z = Math.max(-12,  Math.min(116, camera.position.z));
+  } else if(currentChapter === 4){
+    camera.position.x = Math.max(-24,  Math.min(24,  camera.position.x));
+    camera.position.z = Math.max(-9,   Math.min(110, camera.position.z));
   } else {
     camera.position.x = Math.max(-42,  Math.min(42,  camera.position.x));
     camera.position.z = Math.max(-12,  Math.min(120, camera.position.z));
@@ -3704,6 +4133,8 @@ function animate(){
   } else if(currentChapter === 3){
     updateCatNap(dt);
     updateGas(dt);
+  } else if(currentChapter === 4){
+    if(typeof _ch4Tick === 'function') _ch4Tick(dt, t);
   }
 
   /* â”€â”€ Fear system â”€â”€ */
@@ -3733,7 +4164,22 @@ function animate(){
   fearVig.style.background = 'radial-gradient(ellipse at center,transparent 30%,rgba('+vc+','+(fear*0.6)+') 100%)';
   fearVig.style.opacity = '1';
 
-  huggyAlertEl.style.opacity = (activeAwake && activeDist < 8) ? '1' : '0';
+  if(activeAwake && activeDist < 8){
+    huggyAlertEl.style.opacity='1';
+    // Chapter-specific warning text
+    if(currentChapter===3){
+      huggyAlertEl.textContent = catNapRageMode ? '\uD83D\uDC08 ENRAGED \u2014 RUN!' : '\uD83D\uDC08 CATNAP CLOSE';
+      huggyAlertEl.style.color = catNapRageMode ? '#ff0033' : '#ff4466';
+    } else if(currentChapter===2){
+      huggyAlertEl.textContent = '\u26A0 TANGLED \u2014 HIDE!';
+      huggyAlertEl.style.color = '#00ff88';
+    } else {
+      huggyAlertEl.textContent = '\u26A0 DANGER CLOSE';
+      huggyAlertEl.style.color = '#ff4444';
+    }
+  } else {
+    huggyAlertEl.style.opacity='0';
+  }
 
   if(droneGain){
     try{
@@ -3838,7 +4284,10 @@ function animate(){
     document.getElementById('gas-wrap').style.display = 'block';
     document.getElementById('slot-parts').style.display = 'flex';
     // Update gas bar
+    var gbarPct = Math.round(gasLevel*100);
     document.getElementById('gas-bar').style.width = (gasLevel*100)+'%';
+    var gpctEl2=document.getElementById('gas-pct');
+    if(gpctEl2) gpctEl2.textContent = gbarPct+'%';
     // Update parts counter
     var pc = (ch3Parts.arm?1:0)+(ch3Parts.eye?1:0)+(ch3Parts.heart?1:0);
     var spEl = document.getElementById('slot-parts-count');
@@ -3851,13 +4300,42 @@ function animate(){
     // Rotate uncollected parts
     ch3PartObjs.forEach(function(p){
       if(p.group && p.group.visible) p.group.rotation.y += dt * 1.0;
-      if(p.glow && p.group.visible)  p.glow.intensity = 1.8 + Math.sin(t*4 + p.phase)*0.8;
+      if(p.glow && p.group && p.group.visible) p.glow.intensity = 1.8 + Math.sin(t*4 + p.phase)*0.8;
     });
-    // CatNap lights flicker when he's near
+    // Gas border pulse on canvas when gas is high
+    var cnDistHud=catNapG ? camera.position.distanceTo(catNapG.position) : 99;
+    if(gasLevel>0.3){
+      var gasAlpha=0.18+gasLevel*0.32;
+      canvas.style.boxShadow='inset 0 0 '+(80+gasLevel*120)+'px '+(20+gasLevel*40)+'px rgba(180,0,40,'+gasAlpha+')';
+    } else {
+      canvas.style.boxShadow='none';
+    }
+    // CatNap breathing ambience shimmer — red edge when very close
+    if(catNapAwake && cnDistHud<8 && catNapState==='chase'){
+      var breathAlpha=0.12+Math.sin(t*3.5)*0.08;
+      canvas.style.outline='3px solid rgba(255,0,40,'+breathAlpha+')';
+    } else {
+      canvas.style.outline='none';
+    }
+    // CatNap lights flicker when he's near — extreme flicker in rage mode
     if(catNapAwake && ch3Lights.length){
       var cnDist = catNapG ? camera.position.distanceTo(catNapG.position) : 99;
-      var flicker = cnDist < 14 ? (Math.random() > 0.1 ? 0.4 + Math.random()*0.8 : 0) : 1.0;
+      var flickThresh = catNapRageMode ? 24 : 14;
+      var flicker;
+      if(catNapRageMode && cnDist<18){
+        // Frantic flicker in rage mode close range
+        flicker = Math.random()>0.35 ? 0.15+Math.random()*0.55 : 0;
+      } else if(cnDist<flickThresh){
+        flicker = Math.random() > 0.1 ? 0.4 + Math.random()*0.8 : 0;
+      } else {
+        flicker = 1.0;
+      }
       ch3Lights.forEach(function(l){ l.light.intensity = l.baseIntensity * flicker; });
+    }
+    // Rage mode: scene fog thickens
+    if(catNapRageMode){
+      var rageFog=0.045+Math.sin(t*0.8)*0.006;
+      if(scene.fog) scene.fog.density=rageFog;
     }
     // Assembly table beacon + lair light up when all parts collected
     if(ch3Step >= 3 && ch3AssembleG){
@@ -3865,6 +4343,11 @@ function animate(){
       var bec2 = ch3AssembleG.userData.beacon;
       if(ag2 && ag2.intensity < 1) ag2.intensity = 1.5 + Math.sin(t*4)*0.5;
       if(bec2) bec2.material.opacity = 0.18 + Math.sin(t*3)*0.07;
+    }
+    // Gas overlay pulsing color update
+    var govl2=document.getElementById('gas-overlay');
+    if(govl2 && catNapRageMode && gasLevel>0.05){
+      govl2.style.background='radial-gradient(ellipse at center,rgba(200,0,20,0.0) 15%,rgba(255,0,30,'+( 0.45+Math.sin(t*4)*0.15)+') 100%)';
     }
     // Exit beacon pulse
     if(ch3Step === 4 && ch3ExitBeacon){
@@ -3893,6 +4376,8 @@ function animate(){
     // Hide ch3-specific HUD in other chapters
     document.getElementById('gas-wrap').style.display = 'none';
     document.getElementById('slot-parts').style.display = 'none';
+    canvas.style.boxShadow = 'none';
+    canvas.style.outline   = 'none';
   }
 
   /* â”€â”€ Dust animation â”€â”€ */
@@ -4613,8 +5098,10 @@ var ch3PartObjs = []; // [{group, glow, phase, id}]
 var ch3Lights = []; // [{light, baseIntensity}]
 var ch3ExitBeacon = null;
 var ch3AssembleG    = null;
-var ch3AssemblyMesh = null;  // grabbable mesh on assembly table
-var ch3ExitMesh     = null;  // grabbable mesh on exit door
+var ch3AssemblyMesh = null;
+var ch3ExitMesh     = null;
+var catNapRageMode  = false;  // rage after assembly
+var gasCloudAnim    = [];     // animated gas cloud refs
 
 var ch3Objectives = [
   'Find Toy Part 1 \u2014 The Arm (East Dormitory)',
@@ -4624,11 +5111,11 @@ var ch3Objectives = [
   'Escape through the Exit!'
 ];
 var CH3_OBJ_POS = [
-  {x: 22, z:  0},  // Part 1 â€“ East Dorm
-  {x:-22, z:  0},  // Part 2 â€“ West Dorm
-  {x: 22, z: 42},  // Part 3 â€“ Therapy Room
-  {x:  0, z: 70},  // Assemble â€“ CatNap's Lair
-  {x:  0, z: 87},  // Exit
+  {x: 22, z:  0},  // Part 1 — East Dorm
+  {x:-22, z:  0},  // Part 2 — West Dorm
+  {x: 22, z: 42},  // Part 3 — Therapy Room
+  {x:  0, z: 70},  // Assemble — CatNap's Lair
+  {x:  0, z: 92},  // Exit
 ];
 
 // CatNap
@@ -4643,30 +5130,103 @@ var catNapGrowlTimer  = 0;
 var CATNAP_PATROL_WPS = [];
 var catNapWpIdx  = 0;
 var CATNAP_DETECT_CLOSE = 7;
-var CATNAP_DETECT_FAR   = 16;
-var CATNAP_KILL         = 1.4;
+var CATNAP_DETECT_FAR   = 19;
+var CATNAP_KILL         = 1.5;
 
-// Gas system â€” fills when CatNap is near or in gas zone
-var gasLevel  = 0; // 0-1, kills when it reaches 1 for too long
-var gasDeath  = 0; // accumulated gas damage
-var gasClouds = []; // [{mesh, x, z, r, intensity}]
+// Gas system
+var gasLevel  = 0;
+var gasDeath  = 0;
+var gasClouds = [];
+
+/* ================================================================
+   CHAPTER 4 - The Deep Below
+   Layout (top-down, Z+south):
+   A) Entry Shaft    cx=0,   cz=0,   w=14, d=14
+   B) West Tunnel    cx=-18, cz=10,  w=8,  d=24
+   C) East Tunnel    cx=18,  cz=10,  w=8,  d=24
+   D) Central Vault  cx=0,   cz=32,  w=30, d=24
+   E) North Catacomb cx=-20, cz=52,  w=14, d=16
+   F) South Catacomb cx=20,  cz=52,  w=14, d=16
+   G) Core Corridor  cx=0,   cz=66,  w=10, d=18
+   H) Core Chamber   cx=0,   cz=90,  w=40, d=32  <- BOSS ARENA
+   ================================================================ */
+var ch4Built    = false;
+var ch4Root     = new THREE.Group();
+scene.add(ch4Root);
+ch4Root.visible = false;
+
+var ch4Walls    = [];
+var ch4Step     = 0;   // 0-3=collect cells, 4=activate core, 5=escape
+var ch4Cells    = { a:false, b:false, c:false, d:false };
+var ch4CellObjs = [];
+var ch4Lights   = [];
+var ch4CoreBeacon = null;
+var ch4ExitBeacon = null;
+var ch4CoreG    = null;
+var ch4CoreActivated = false;
+var ch4ExitG    = null;
+
+// The Prototype enemy
+var protoG      = null;
+var protoGlow   = null;
+var protoAwake  = false;
+var protoAlert  = 0;
+var protoState  = 'patrol';
+var protoWpIdx  = 0;
+var protoSearchTimer = 0;
+var protoLastKnown   = new THREE.Vector3();
+var protoGrowlTimer  = 0;
+var protoPhase  = 1;
+var PROTO_PATROL_WPS = [];
+var PROTO_DETECT_CLOSE = 8;
+var PROTO_DETECT_FAR   = 22;
+var PROTO_KILL         = 1.6;
+
+var ch4Objectives = [
+  'Find Power Cell A \u2014 West Tunnel',
+  'Find Power Cell B \u2014 East Tunnel',
+  'Find Power Cell C \u2014 North Catacomb',
+  'Find Power Cell D \u2014 South Catacomb',
+  'Activate the Prototype Core \u2014 Core Chamber',
+  'Escape through the Shaft Exit!'
+];
+var CH4_OBJ_POS = [
+  {x:-18, z:22},
+  {x: 18, z:22},
+  {x:-20, z:58},
+  {x: 20, z:58},
+  {x:  0, z:90},
+  {x:  0, z:  2}
+];
+var CH4_LABELS = {
+  cell_a: '[E] Take Power Cell A',
+  cell_b: '[E] Take Power Cell B',
+  cell_c: '[E] Take Power Cell C',
+  cell_d: '[E] Take Power Cell D',
+  core:   '[E] Activate the Prototype Core',
+  exit4:  '[E] \uD83D\uDEAA Escape to the Surface!'
+};
 
 function buildChapter3Map(){
   var DW3 = 5;
   var M3 = {
-    floor : new THREE.MeshStandardMaterial({color:0x100808, roughness:0.97}),
-    wall  : new THREE.MeshStandardMaterial({color:0x1a0f0f, roughness:0.90}),
-    ceil  : new THREE.MeshStandardMaterial({color:0x0a0505, roughness:0.97}),
-    metal : new THREE.MeshStandardMaterial({color:0x2a1a1a, roughness:0.5, metalness:0.7}),
-    wood  : new THREE.MeshStandardMaterial({color:0x3d2010, roughness:0.85}),
-    pink  : new THREE.MeshStandardMaterial({color:0x8b1a4a, roughness:0.6}),
+    floor : new THREE.MeshStandardMaterial({color:0x120606, roughness:0.98}),
+    wall  : new THREE.MeshStandardMaterial({color:0x1c0d0d, roughness:0.92}),
+    ceil  : new THREE.MeshStandardMaterial({color:0x0a0303, roughness:0.98}),
+    metal : new THREE.MeshStandardMaterial({color:0x2a1818, roughness:0.5, metalness:0.7}),
+    wood  : new THREE.MeshStandardMaterial({color:0x3d2010, roughness:0.88}),
+    pink  : new THREE.MeshStandardMaterial({color:0x7a1a3a, roughness:0.6}),
     glow  : new THREE.MeshStandardMaterial({color:0xff69b4, roughness:0.4,
-              emissive:0xff69b4, emissiveIntensity:0.8}),
+              emissive:0xff69b4, emissiveIntensity:1.0}),
     gas   : new THREE.MeshStandardMaterial({color:0x8b0000, roughness:0.3,
-              transparent:true, opacity:0.18, emissive:0xcc0033, emissiveIntensity:0.5,
+              transparent:true, opacity:0.22, emissive:0xdd0033, emissiveIntensity:0.65,
               side:THREE.DoubleSide}),
     exit  : new THREE.MeshStandardMaterial({color:0xffcc00, roughness:0.4,
-              emissive:0xffcc00, emissiveIntensity:0.9}),
+              emissive:0xffcc00, emissiveIntensity:1.1}),
+    rust  : new THREE.MeshStandardMaterial({color:0x2a0a0a, roughness:0.96}),
+    bone  : new THREE.MeshStandardMaterial({color:0xddd0c0, roughness:0.85}),
+    web   : new THREE.MeshStandardMaterial({color:0x888080, roughness:0.7,
+              transparent:true, opacity:0.55, side:THREE.DoubleSide}),
   };
 
   function wallSeg3(wx,wy,wz,ww,wh,wd){
@@ -4837,7 +5397,13 @@ function buildChapter3Map(){
       var gm=new THREE.Mesh(new THREE.SphereGeometry(gr,8,8),M3.gas.clone());
       gm.position.set(p[0]+(Math.random()-0.5)*4, 0.8+Math.random()*1.2, p[1]+(Math.random()-0.5)*4);
       ch3Root.add(gm);
-      gasClouds.push({mesh:gm, x:gm.position.x, z:gm.position.z, r:gr*1.1, base:0.18});
+      gasClouds.push({
+        mesh:gm, x:gm.position.x, z:gm.position.z, r:gr*1.1, base:0.18,
+        // Slow drift velocities for animated clouds
+        vx:(Math.random()-0.5)*0.18, vz:(Math.random()-0.5)*0.18,
+        // Original home position for tethering
+        homeX:gm.position.x, homeZ:gm.position.z
+      });
     }
   });
 
@@ -5019,70 +5585,195 @@ function collide3(pos,radius){
   }
 }
 
+// Gas distortion canvas animation
+var _gasDistortFrame=null;
+var _gasDistortActive=false;
+function startGasDistort(){
+  if(_gasDistortActive) return;
+  _gasDistortActive=true;
+  var cv=document.getElementById('gas-distort');
+  if(!cv) return;
+  cv.width=window.innerWidth; cv.height=window.innerHeight;
+  cv.style.opacity='1';
+  var ctx=cv.getContext('2d');
+  var t=0;
+  function frame(){
+    if(!_gasDistortActive){ ctx.clearRect(0,0,cv.width,cv.height); cv.style.opacity='0'; return; }
+    _gasDistortFrame=requestAnimationFrame(frame);
+    t+=0.025;
+    ctx.clearRect(0,0,cv.width,cv.height);
+    var alpha=Math.min(gasLevel,1)*0.22;
+    // Wavy red scanlines
+    for(var y=0;y<cv.height;y+=18){
+      var wave=Math.sin(t*3+y*0.04)*4*gasLevel;
+      ctx.fillStyle='rgba(160,0,40,'+( alpha*(0.3+Math.sin(t*2+y*0.1)*0.2) )+')';
+      ctx.fillRect(wave,y,cv.width,9);
+    }
+    // Vignette breathing
+    var br=0.18+Math.sin(t*1.4)*0.08;
+    var vg=ctx.createRadialGradient(cv.width/2,cv.height/2,cv.height*0.12,cv.width/2,cv.height/2,cv.height*0.88);
+    vg.addColorStop(0,'rgba(0,0,0,0)');
+    vg.addColorStop(1,'rgba(120,0,30,'+(alpha*3+br*gasLevel)+')');
+    ctx.fillStyle=vg; ctx.fillRect(0,0,cv.width,cv.height);
+  }
+  frame();
+}
+function stopGasDistort(){
+  _gasDistortActive=false;
+  if(_gasDistortFrame) cancelAnimationFrame(_gasDistortFrame);
+}
+
 function updateGas(dt){
   if(!ch3Built) return;
   var px=camera.position.x, pz=camera.position.z;
   var inGas=false;
+  var now=Date.now();
   gasClouds.forEach(function(gc){
     var dx=px-gc.x, dz=pz-gc.z;
     var dist=Math.sqrt(dx*dx+dz*dz);
-    if(dist<gc.r) inGas=true;
-    // Animate cloud opacity
-    gc.mesh.material.opacity=gc.base+Math.sin(Date.now()*0.001+gc.z)*0.06;
+    // Dynamic cloud radius pulsing
+    var pulsedR = gc.r*(1+Math.sin(now*0.0008+gc.z)*0.12);
+    if(dist<pulsedR) inGas=true;
+    // Animate cloud opacity + drift
+    if(gc.mesh && gc.mesh.material){
+      gc.mesh.material.opacity=gc.base+Math.sin(now*0.0009+gc.z*0.3)*0.07;
+    }
+    // Slowly drift cloud position (tethered wander)
+    if(gc.vx!==undefined){
+      gc.x+=gc.vx*dt; gc.z+=gc.vz*dt;
+      gc.mesh.position.x=gc.x; gc.mesh.position.z=gc.z;
+      // Nudge vx/vz randomly and tether to home
+      gc.vx+=(Math.random()-0.5)*0.04+( (gc.homeX-gc.x)*0.006 );
+      gc.vz+=(Math.random()-0.5)*0.04+( (gc.homeZ-gc.z)*0.006 );
+      gc.vx=Math.max(-0.35,Math.min(0.35,gc.vx));
+      gc.vz=Math.max(-0.35,Math.min(0.35,gc.vz));
+    }
   });
-  // CatNap himself emits gas
+  // CatNap himself emits gas cloud around him
   if(catNapG){
     var cdx=px-catNapG.position.x, cdz=pz-catNapG.position.z;
-    if(Math.sqrt(cdx*cdx+cdz*cdz)<5) inGas=true;
+    var catGasDist=Math.sqrt(cdx*cdx+cdz*cdz);
+    if(catGasDist<(catNapRageMode?7:4.5)) inGas=true;
+    // Rage mode: CatNap puffs gas more
+    if(catNapRageMode && catGasDist<12) inGas=true;
   }
+  // Gas puffs in rage mode
+  if(catNapRageMode){
+    var rpuffs=document.getElementById('gas-wrap');
+    if(rpuffs) rpuffs.style.borderColor='rgba(255,0,60,0.8)';
+  }
+
+  var gasGainRate = catNapRageMode ? 0.55 : 0.35;
+  var gasLoseRate = catNapRageMode ? 0.15 : 0.25;
   if(inGas){
-    gasLevel=Math.min(1, gasLevel+dt*0.35);
-    gasDeath+=dt*0.5;
+    gasLevel=Math.min(1, gasLevel+dt*gasGainRate);
+    gasDeath+=dt*(catNapRageMode?0.75:0.5);
     if(gasDeath>3) triggerDeadCh3();
   } else {
-    gasLevel=Math.max(0, gasLevel-dt*0.25);
+    gasLevel=Math.max(0, gasLevel-dt*gasLoseRate);
     gasDeath=Math.max(0, gasDeath-dt*0.3);
   }
+
+  // Update gas HUD
+  var pct=Math.round(gasLevel*100);
+  var gpctEl=document.getElementById('gas-pct');
+  if(gpctEl) gpctEl.textContent=pct+'%';
+  var gwarnEl=document.getElementById('gas-warning');
+  if(gwarnEl) gwarnEl.style.opacity=inGas?'1':'0';
+  var gwrap=document.getElementById('gas-wrap');
+  if(gwrap && inGas) gwrap.style.boxShadow='0 0 28px rgba(255,0,60,'+(0.3+gasLevel*0.7)+')';
+  else if(gwrap) gwrap.style.boxShadow='0 0 18px rgba(180,0,50,0.35)';
+
+  // Screen overlay
+  var govl=document.getElementById('gas-overlay');
+  if(govl){
+    if(gasLevel>0.05){
+      govl.style.display='block';
+      govl.style.opacity=String(gasLevel*0.9);
+    } else {
+      govl.style.display='none';
+    }
+  }
+  // Screen distortion
+  if(gasLevel>0.2) startGasDistort();
+  else if(gasLevel<0.05) stopGasDistort();
 }
 
 function updateCatNap(dt){
   if(!catNapG) return;
+  var now=Date.now();
+
   if(!catNapAwake){
-    catNapG.rotation.y+=dt*0.3;
+    // Sleeping — idle sway and slow breathe
+    catNapG.rotation.y+=dt*0.15;
+    catNapG.position.y=Math.sin(now*0.0007)*0.04;
+    if(catNapGlow){ catNapGlow.color.setHex(0x440022); catNapGlow.intensity=0.3+Math.sin(now*0.001)*0.2; }
     return;
   }
+
   var pp=camera.position, cp=catNapG.position;
   var dx=pp.x-cp.x, dz=pp.z-cp.z;
   var dist=Math.sqrt(dx*dx+dz*dz);
 
+  // Rage mode triggers after assembly
+  var rageSpeedMult = catNapRageMode ? 1.65 : 1.0;
+
+  // Breathing bob (faster in rage)
+  var breathFreq = catNapRageMode ? 0.008 : 0.005;
+  var breathAmp  = catNapRageMode ? 0.12  : 0.06;
+  cp.y=Math.sin(now*breathFreq)*breathAmp*(0.5+catNapAlert);
+
+  // Gas puff timer (CatNap periodically releases gas clouds while chasing)
+  if(!catNapG._puffTimer) catNapG._puffTimer=0;
+  catNapG._puffTimer-=dt;
+  if(catNapG._puffTimer<=0 && catNapState==='chase'){
+    catNapG._puffTimer = catNapRageMode ? 1.8 : 3.5;
+    // Temporarily expand nearest gas cloud or add distortion
+    gasClouds.forEach(function(gc,i){
+      if(i%3===0){
+        var old=gc.base; gc.base=Math.min(0.5,gc.base+0.12);
+        setTimeout(function(){ gc.base=old; },2200);
+      }
+    });
+  }
+
   // Growl
   catNapGrowlTimer-=dt;
   if(catNapGrowlTimer<=0){
-    catNapGrowlTimer=4+Math.random()*7;
-    if(dist<28) playGrowl(0.3+catNapAlert*0.5);
+    catNapGrowlTimer = catNapRageMode ? (2+Math.random()*3) : (4+Math.random()*7);
+    if(dist<28) playGrowl(0.3+catNapAlert*0.5+(catNapRageMode?0.3:0));
   }
+
   // Detect
-  var canSee=(dist<CATNAP_DETECT_CLOSE)||(catNapAlert>0&&dist<CATNAP_DETECT_FAR);
+  var detectClose = catNapRageMode ? CATNAP_DETECT_CLOSE*1.4 : CATNAP_DETECT_CLOSE;
+  var detectFar   = catNapRageMode ? CATNAP_DETECT_FAR*1.3   : CATNAP_DETECT_FAR;
+  var canSee=(dist<detectClose)||(catNapAlert>0&&dist<detectFar);
   if(canSee){
-    catNapAlert=Math.min(1,catNapAlert+dt*1.5);
+    catNapAlert=Math.min(1,catNapAlert+dt*(catNapRageMode?2.5:1.5));
     catNapLastKnown.set(pp.x,0,pp.z);
   } else {
-    catNapAlert=Math.max(0,catNapAlert-dt*0.2);
+    catNapAlert=Math.max(0,catNapAlert-dt*(catNapRageMode?0.1:0.2));
   }
   if(catNapAlert>0.6)      catNapState='chase';
   else if(catNapAlert>0.1){if(catNapState!=='search'){catNapState='search';catNapSearchTimer=6+Math.random()*4;}}
   else                     catNapState='patrol';
 
+  // Phase 2 (rage): always in chase if player is in vision range
+  if(catNapRageMode && dist < CATNAP_DETECT_FAR*1.5) catNapState='chase';
+
   var mx=0,mzc=0;
   if(catNapState==='chase'){
     if(dist>CATNAP_KILL){mx=dx/dist;mzc=dz/dist;}
     if(dist>0.5) catNapG.rotation.y=Math.atan2(dx,dz);
+    // Head tilt in rage
+    if(catNapRageMode) catNapG.rotation.z=Math.sin(now*0.004)*0.12;
   } else if(catNapState==='search'){
     catNapSearchTimer-=dt;
     var slx=catNapLastKnown.x-cp.x, slz=catNapLastKnown.z-cp.z;
     var sd=Math.sqrt(slx*slx+slz*slz);
     if(sd>1){mx=slx/sd;mzc=slz/sd; catNapG.rotation.y=Math.atan2(slx,slz);}
     if(catNapSearchTimer<=0) catNapState='patrol';
+    catNapG.rotation.z=0;
   } else {
     var wp=CATNAP_PATROL_WPS[catNapWpIdx];
     if(wp){
@@ -5090,18 +5781,27 @@ function updateCatNap(dt){
       if(wpd<2.5){ catNapWpIdx=(catNapWpIdx+1)%CATNAP_PATROL_WPS.length; }
       else{ mx=wpx/wpd; mzc=wpz/wpd; catNapG.rotation.y=Math.atan2(wpx,wpz); }
     }
+    catNapG.rotation.z=0;
   }
-  var cnSpeed=catNapState==='chase'?(2.8+catNapAlert*4):catNapState==='search'?1.8:1.0;
+
+  var baseSpeed = catNapState==='chase' ? (2.8+catNapAlert*4) : catNapState==='search' ? 1.8 : 1.0;
+  var cnSpeed   = baseSpeed*rageSpeedMult;
   cp.x+=mx*cnSpeed*dt; cp.z+=mzc*cnSpeed*dt;
   cp.x=Math.max(-42,Math.min(42,cp.x));
-  cp.z=Math.max(-12,Math.min(90,cp.z));
-  cp.y=Math.sin(Date.now()*0.006)*0.05*(catNapAlert+0.2);
+  cp.z=Math.max(-12,Math.min(110,cp.z));
 
-  if(catNapState==='chase'){
+  // Eye glow
+  if(catNapRageMode){
+    // Phase 2: pulsing red-white angry glow
+    var pulseFast=0.5+Math.sin(now*0.012)*0.5;
+    catNapGlow.color.setHex(0xff1133);
+    catNapGlow.intensity=3.5+pulseFast*4+catNapAlert*2;
+  } else if(catNapState==='chase'){
     catNapGlow.color.setHex(0xff0022); catNapGlow.intensity=2+catNapAlert*4;
   } else {
     catNapGlow.color.setHex(0x660033); catNapGlow.intensity=catNapAlert*1.5;
   }
+
   if(dist<CATNAP_KILL) triggerDeadCh3();
 }
 
@@ -5164,8 +5864,18 @@ function tryInteractCh3(){
     if(ag){ ag.intensity=3; ag.color.setHex(0xffcc00); }
     if(bec) bec.material.opacity=0.25;
     if(ch3ExitBeacon){ ch3ExitBeacon.intensity=2; }
+    // Trigger rage mode
+    catNapRageMode=true;
     catNapState='chase'; catNapAlert=1.0;
-    showMsg('\u2605 PROTOTYPE REBUILT!','\u26A0 CatNap is ENRAGED \u2014 Sprint to the Exit!',5000);
+    if(catNapGlow){ catNapGlow.intensity=6; catNapGlow.color.setHex(0xff0011); }
+    // Rage screen flash
+    var rageFl=document.getElementById('js-flash');
+    if(rageFl){ rageFl.style.background='rgba(200,0,40,0.85)'; rageFl.style.display='block';
+      setTimeout(function(){ rageFl.style.display='none'; rageFl.style.background=''; },350); }
+    // Screen shake on assembly
+    canvas.style.animation='shake 0.7s ease-out';
+    setTimeout(function(){ canvas.style.animation=''; }, 700);
+    showMsg('\u2605 PROTOTYPE REBUILT!','\uD83D\uDE08 CatNap is ENRAGED \u2014 PHASE 2! Sprint to the Exit NOW!',5000);
     heartbeatActive=true; playHeartbeat(0.9);
   } else if(obj==='exit3'){
     triggerWin3();
@@ -5182,28 +5892,72 @@ var CH3_LABELS={
 
 function triggerDeadCh3(){
   if(dead||won) return;
-  dead=true; stopHeartbeat();
+  dead=true; stopHeartbeat(); stopGasDistort();
   if(document.exitPointerLock) document.exitPointerLock();
   canvas.style.animation='shake 0.5s ease-out';
   setTimeout(function(){canvas.style.animation='';},500);
   playScream();
+  // CatNap-specific jumpscare
   var jsEl=document.getElementById('jumpscare');
   var flashEl=document.getElementById('js-flash');
-  // CatNap face (cat + gas mask emoji)
-  jsEl.querySelector('#jumpscare-face').textContent='\uD83D\uDC08';
-  jsEl.style.background='rgba(60,0,30,1)';
-  jsEl.style.display='flex'; flashEl.style.display='block';
-  jsEl.querySelector('#jumpscare-face').style.animation='none';
-  void jsEl.querySelector('#jumpscare-face').offsetWidth;
-  jsEl.querySelector('#jumpscare-face').style.animation='';
-  flashEl.style.animation='none';
-  void flashEl.offsetWidth;
-  flashEl.style.animation='';
+  var jsFace=jsEl.querySelector('#jumpscare-face');
+  var jsCv=document.getElementById('jumpscare-canvas');
+  jsEl.style.background='rgba(40,0,15,1)';
+  jsEl.style.display='flex';
+  flashEl.style.display='block';
+  jsFace.textContent='\uD83D\uDC08';  // 🐈 cat face
+  jsFace.style.fontSize='0px';
+  jsFace.style.animation='none'; void jsFace.offsetWidth; jsFace.style.animation='';
+  flashEl.style.animation='none'; void flashEl.offsetWidth; flashEl.style.animation='';
+  // Draw CatNap slit eyes on jumpscare canvas
+  if(jsCv){
+    jsCv.width=window.innerWidth; jsCv.height=window.innerHeight;
+    var jctx=jsCv.getContext('2d');
+    var jsT=0; var jsAnim;
+    (function jsFrame(){
+      jsAnim=requestAnimationFrame(jsFrame);
+      jsT+=0.04;
+      jctx.clearRect(0,0,jsCv.width,jsCv.height);
+      // Blood-red gas vignette
+      var vg=jctx.createRadialGradient(jsCv.width/2,jsCv.height/2,10,jsCv.width/2,jsCv.height/2,jsCv.height);
+      vg.addColorStop(0,'rgba(80,0,20,0.6)'); vg.addColorStop(1,'rgba(0,0,0,0.95)');
+      jctx.fillStyle=vg; jctx.fillRect(0,0,jsCv.width,jsCv.height);
+      // Pulsing slit pupils
+      var eyeAlpha=0.7+Math.sin(jsT*8)*0.3;
+      var eyeW=jsCv.width*0.28*(0.8+Math.sin(jsT*4)*0.2);
+      var eyeH=jsCv.height*0.055;
+      var gapX=jsCv.width*0.18;
+      [jsCv.width/2-gapX, jsCv.width/2+gapX].forEach(function(ex){
+        // Outer glow
+        var eg=jctx.createRadialGradient(ex,jsCv.height/2,0,ex,jsCv.height/2,eyeW*0.6);
+        eg.addColorStop(0,'rgba(255,30,60,'+eyeAlpha+')');
+        eg.addColorStop(0.4,'rgba(180,0,20,0.5)');
+        eg.addColorStop(1,'rgba(0,0,0,0)');
+        jctx.fillStyle=eg; jctx.beginPath(); jctx.ellipse(ex,jsCv.height/2,eyeW*0.6,eyeH*2.5,0,0,Math.PI*2); jctx.fill();
+        // Slit iris
+        jctx.fillStyle='rgba(255,20,40,'+eyeAlpha+')';
+        jctx.beginPath(); jctx.ellipse(ex,jsCv.height/2,eyeW,eyeH,0,0,Math.PI*2); jctx.fill();
+        // Pupil (vertical slit)
+        jctx.fillStyle='rgba(5,0,2,0.95)';
+        jctx.beginPath(); jctx.ellipse(ex,jsCv.height/2,eyeW*0.12,eyeH*1.1,0,0,Math.PI*2); jctx.fill();
+      });
+      // Creeping red gas from bottom
+      var gh=jsCv.height*(0.3+jsT*0.04);
+      var gfg=jctx.createLinearGradient(0,jsCv.height,0,jsCv.height-gh);
+      gfg.addColorStop(0,'rgba(120,0,30,0.85)'); gfg.addColorStop(1,'rgba(0,0,0,0)');
+      jctx.fillStyle=gfg; jctx.fillRect(0,jsCv.height-gh,jsCv.width,gh);
+      if(jsEl.style.display!=='flex') cancelAnimationFrame(jsAnim);
+    })();
+    setTimeout(function(){ cancelAnimationFrame(jsAnim); jctx.clearRect(0,0,jsCv.width,jsCv.height); },1800);
+  }
   setTimeout(function(){
     jsEl.style.display='none';
     jsEl.style.background='#000';
-    jsEl.querySelector('#jumpscare-face').textContent='\uD83D\uDE08';
-    document.getElementById('dead3').style.display='flex';
+    jsFace.textContent='\uD83D\uDE08';
+    var d3el=document.getElementById('dead3');
+    d3el.style.display='flex';
+    var bgCv=document.getElementById('dead3-bg');
+    if(bgCv){ bgCv.width=window.innerWidth; bgCv.height=window.innerHeight; animateDead3BG(bgCv); }
   },1800);
 }
 
@@ -5211,11 +5965,1073 @@ function triggerWin3(){
   if(dead||won) return;
   won=true; stopHeartbeat();
   if(document.exitPointerLock) document.exitPointerLock();
-  document.getElementById('win3').style.display='flex';
+  var w3el=document.getElementById('win3');
+  w3el.style.display='flex';
+  // Animated background for win screen
+  var bgCv=document.getElementById('win3-bg');
+  if(bgCv){ bgCv.width=window.innerWidth; bgCv.height=window.innerHeight;
+    animateWin3BG(bgCv); }
 }
 
-})();
-</script>
+function animateDead3BG(cv){
+  var cx=cv.getContext('2d'); var W=cv.width,H=cv.height;
+  var particles=[];
+  for(var i=0;i<80;i++) particles.push({
+    x:Math.random()*W, y:Math.random()*H,
+    vx:(Math.random()-0.5)*0.4, vy:(Math.random()-0.5)*0.4,
+    r:Math.random()*3+1, a:Math.random()*0.6+0.1,
+    hue:330+Math.random()*30
+  });
+  var t3=0;
+  function drawBG(){
+    t3+=0.016;
+    cx.fillStyle='rgba(20,0,10,0.12)'; cx.fillRect(0,0,W,H);
+    // Swirling gas
+    for(var i=0;i<4;i++){
+      var ang=t3*0.3+i*Math.PI/2;
+      var gx=W/2+Math.cos(ang)*W*0.3, gy=H/2+Math.sin(ang)*H*0.25;
+      var gr=cx.createRadialGradient(gx,gy,0,gx,gy,H*0.4);
+      gr.addColorStop(0,'rgba(180,0,60,0.05)');
+      gr.addColorStop(1,'rgba(0,0,0,0)');
+      cx.fillStyle=gr; cx.fillRect(0,0,W,H);
+    }
+    // Floating particles
+    particles.forEach(function(p){
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=W; if(p.x>W)p.x=0;
+      if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+      cx.save(); cx.globalAlpha=p.a*(0.5+Math.sin(t3*2+p.x)*0.5);
+      cx.fillStyle='hsl('+p.hue+',80%,50%)';
+      cx.beginPath(); cx.arc(p.x,p.y,p.r,0,Math.PI*2); cx.fill();
+      cx.restore();
+    });
+    // Red vignette
+    var vg=cx.createRadialGradient(W/2,H/2,H*0.1,W/2,H/2,H*0.9);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(100,0,30,0.8)');
+    cx.fillStyle=vg; cx.fillRect(0,0,W,H);
+    if(document.getElementById('dead3').style.display==='flex') requestAnimationFrame(drawBG);
+  }
+  drawBG();
+}
 
+function animateWin3BG(cv){
+  var cx=cv.getContext('2d'); var W=cv.width,H=cv.height;
+  var stars=[];
+  for(var i=0;i<120;i++) stars.push({
+    x:Math.random()*W, y:Math.random()*H,
+    r:Math.random()*2+0.5, a:Math.random(),
+    phase:Math.random()*Math.PI*2, speed:Math.random()*2+0.5
+  });
+  var t3=0;
+  function drawBG(){
+    t3+=0.016;
+    cx.fillStyle='rgba(10,0,8,0.15)'; cx.fillRect(0,0,W,H);
+    // Pulsing glow
+    var pg=cx.createRadialGradient(W/2,H*0.4,0,W/2,H*0.4,H*0.5);
+    pg.addColorStop(0,'rgba(219,39,119,'+((0.04+Math.sin(t3*1.5)*0.02))+')');
+    pg.addColorStop(1,'rgba(0,0,0,0)');
+    cx.fillStyle=pg; cx.fillRect(0,0,W,H);
+    // Twinkling stars
+    stars.forEach(function(s){
+      var a=s.a*(0.4+Math.sin(t3*s.speed+s.phase)*0.6);
+      cx.save(); cx.globalAlpha=Math.max(0,a);
+      cx.fillStyle='hsl(320,70%,80%)';
+      cx.beginPath(); cx.arc(s.x,s.y,s.r,0,Math.PI*2); cx.fill();
+      cx.restore();
+    });
+    // Vignette
+    var vg=cx.createRadialGradient(W/2,H/2,H*0.1,W/2,H/2,H*0.85);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(10,0,8,0.9)');
+    cx.fillStyle=vg; cx.fillRect(0,0,W,H);
+    if(document.getElementById('win3').style.display==='flex') requestAnimationFrame(drawBG);
+  }
+  drawBG();
+}
+
+/* ================================================================
+   CHAPTER 4 – The Deep Below
+   buildChapter4Map / startChapter4 / updatePrototype / etc.
+   ================================================================ */
+
+function buildChapter4Map(){
+  var DW4 = 5;
+  var M4 = {
+    floor : new THREE.MeshStandardMaterial({color:0x0a0500, roughness:0.98}),
+    wall  : new THREE.MeshStandardMaterial({color:0x160800, roughness:0.92}),
+    ceil  : new THREE.MeshStandardMaterial({color:0x060200, roughness:0.98}),
+    metal : new THREE.MeshStandardMaterial({color:0x3a1a00, roughness:0.45, metalness:0.75}),
+    rust  : new THREE.MeshStandardMaterial({color:0x2a0a00, roughness:0.96}),
+    core  : new THREE.MeshStandardMaterial({color:0xff6600, roughness:0.3, metalness:0.6,
+              emissive:0xff3300, emissiveIntensity:1.2}),
+    cell  : new THREE.MeshStandardMaterial({color:0x00ffcc, roughness:0.3, metalness:0.4,
+              emissive:0x00ffcc, emissiveIntensity:1.0}),
+    bone  : new THREE.MeshStandardMaterial({color:0xd4c8a8, roughness:0.88}),
+    exit4 : new THREE.MeshStandardMaterial({color:0x00ff88, roughness:0.4,
+              emissive:0x00ff88, emissiveIntensity:1.1}),
+  };
+
+  function wallSeg4(wx,wy,wz,ww,wh,wd){
+    var wm = new THREE.Mesh(new THREE.BoxGeometry(ww,wh,wd), M4.wall);
+    wm.position.set(wx,wy,wz); ch4Root.add(wm);
+    ch4Walls.push({minX:wx-ww/2,maxX:wx+ww/2,minY:wy-wh/2,maxY:wy+wh/2,minZ:wz-wd/2,maxZ:wz+wd/2});
+  }
+
+  function room4(rx,rz,rw,rd,rh,opens){
+    opens=opens||[]; rh=rh||5;
+    var hw=rw/2,hd=rd/2;
+    var f=new THREE.Mesh(new THREE.BoxGeometry(rw,0.2,rd),M4.floor);
+    f.position.set(rx,-0.1,rz); ch4Root.add(f);
+    var c=new THREE.Mesh(new THREE.BoxGeometry(rw,0.2,rd),M4.ceil);
+    c.position.set(rx,rh,rz); ch4Root.add(c);
+    var sides=[
+      {id:'N',cx:rx,   cz:rz-hd,axis:'x',len:rw,thick:0.3},
+      {id:'S',cx:rx,   cz:rz+hd,axis:'x',len:rw,thick:0.3},
+      {id:'W',cx:rx-hw,cz:rz,   axis:'z',len:rd,thick:0.3},
+      {id:'E',cx:rx+hw,cz:rz,   axis:'z',len:rd,thick:0.3},
+    ];
+    sides.forEach(function(s){
+      var so=opens.filter(function(o){return o.side===s.id;});
+      if(!so.length){
+        if(s.axis==='x') wallSeg4(s.cx,rh/2,s.cz,s.len,rh,s.thick);
+        else             wallSeg4(s.cx,rh/2,s.cz,s.thick,rh,s.len);
+      } else {
+        so.sort(function(a,b){return a.offset-b.offset;});
+        var prev=-s.len/2;
+        so.forEach(function(o){
+          var segLen=o.offset-o.width/2-prev;
+          if(segLen>0.05){
+            var mid=prev+segLen/2;
+            if(s.axis==='x') wallSeg4(rx+mid,rh/2,s.cz,segLen,rh,s.thick);
+            else             wallSeg4(s.cx,rh/2,rz+mid,s.thick,rh,segLen);
+          }
+          var dH=o.height||3.2,linH=rh-dH;
+          if(linH>0.05){
+            if(s.axis==='x') wallSeg4(rx+o.offset,dH+linH/2,s.cz,o.width,linH,s.thick);
+            else             wallSeg4(s.cx,dH+linH/2,rz+o.offset,s.thick,linH,o.width);
+          }
+          prev=o.offset+o.width/2;
+        });
+        var lastLen=s.len/2-prev;
+        if(lastLen>0.05){
+          var lm=prev+lastLen/2;
+          if(s.axis==='x') wallSeg4(rx+lm,rh/2,s.cz,lastLen,rh,s.thick);
+          else             wallSeg4(s.cx,rh/2,rz+lm,s.thick,rh,lastLen);
+        }
+      }
+    });
+  }
+
+  // A) Entry Shaft
+  room4(0, 0, 14, 14, 7, [
+    {side:'W', offset:0, width:DW4},
+    {side:'E', offset:0, width:DW4},
+    {side:'S', offset:0, width:DW4},
+  ]);
+  // B) West Tunnel
+  room4(-18, 20, 8, 40, 5, [
+    {side:'N', offset:0, width:DW4},
+    {side:'S', offset:0, width:DW4},
+  ]);
+  // Connector W
+  room4(-9, 0, 14, 5, 5, [{side:'E',offset:0,width:DW4},{side:'W',offset:0,width:DW4}]);
+  // C) East Tunnel
+  room4(18, 20, 8, 40, 5, [
+    {side:'N', offset:0, width:DW4},
+    {side:'S', offset:0, width:DW4},
+  ]);
+  // Connector E
+  room4(9, 0, 14, 5, 5, [{side:'E',offset:0,width:DW4},{side:'W',offset:0,width:DW4}]);
+  // D) Central Vault
+  room4(0, 42, 30, 20, 6, [
+    {side:'N', offset:-9, width:DW4},
+    {side:'N', offset: 9, width:DW4},
+    {side:'W', offset:0, width:DW4},
+    {side:'E', offset:0, width:DW4},
+    {side:'S', offset:0, width:DW4},
+  ]);
+  // E) North Catacomb
+  room4(-20, 58, 14, 14, 5, [
+    {side:'N', offset:0, width:DW4},
+    {side:'E', offset:0, width:DW4},
+  ]);
+  // Connector N-NW
+  room4(-9, 52, 16, 5, 5, [{side:'E',offset:0,width:DW4},{side:'W',offset:0,width:DW4}]);
+  // F) South Catacomb
+  room4(20, 58, 14, 14, 5, [
+    {side:'N', offset:0, width:DW4},
+    {side:'W', offset:0, width:DW4},
+  ]);
+  // Connector N-NE
+  room4(9, 52, 16, 5, 5, [{side:'E',offset:0,width:DW4},{side:'W',offset:0,width:DW4}]);
+  // Connector Vault-to-Corridor (bridges the gap between vault south and core corridor north)
+  room4(0, 57, 8, 10, 6, [{side:'N',offset:0,width:DW4},{side:'S',offset:0,width:DW4}]);
+  // G) Core Corridor
+  room4(0, 70, 10, 14, 6, [
+    {side:'N', offset:0, width:DW4},
+    {side:'S', offset:0, width:DW4},
+  ]);
+  // H) Core Chamber (boss arena)
+  room4(0, 90, 40, 28, 8, [
+    {side:'N', offset:0, width:DW4},
+    {side:'S', offset:0, width:DW4},
+  ]);
+
+  // --- LIGHTING ---
+  function addLight4(col,intensity,range,x,y,z){
+    var l=new THREE.PointLight(col,intensity,range);
+    l.position.set(x,y,z); ch4Root.add(l);
+    ch4Lights.push({light:l,baseIntensity:intensity});
+    return l;
+  }
+  var amb4=new THREE.AmbientLight(0x100800,2.5); ch4Root.add(amb4);
+  addLight4(0xff6600,2.0,20, 0,4, 0);    // entry shaft
+  addLight4(0x441100,1.2,18,-18,4,20);   // west tunnel
+  addLight4(0x441100,1.2,18, 18,4,20);   // east tunnel
+  addLight4(0x662200,1.5,22, 0,4,42);    // central vault
+  addLight4(0x331100,1.0,14,-20,4,58);   // N catacomb
+  addLight4(0x331100,1.0,14, 20,4,58);   // S catacomb
+  addLight4(0x220800,0.8,12, 0,4,72);    // core corridor
+  addLight4(0xff4400,0.6,35, 0,5,90);    // core chamber (dim until activated)
+  // Orange strip lights on walls
+  [[-6,0],[6,0],[-18,10],[18,10],[0,42],[-20,58],[20,58],[0,72]].forEach(function(p){
+    var strip=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,1.5),
+      new THREE.MeshStandardMaterial({emissive:0xff4400,emissiveIntensity:1.2,color:0x2a0a00}));
+    strip.position.set(p[0],4.9,p[1]); ch4Root.add(strip);
+  });
+
+  // --- PROPS ---
+  // Rusted pipes along West/East tunnels
+  [-15,-5,5,15].forEach(function(oz){
+    [-17,17].forEach(function(ox){
+      var pipe=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,1.8,8),M4.rust);
+      pipe.rotation.z=Math.PI/2; pipe.position.set(ox,3.8,oz+20); ch4Root.add(pipe);
+    });
+  });
+  // Broken machinery in central vault
+  for(var mi=0;mi<5;mi++){
+    var mach=new THREE.Mesh(new THREE.BoxGeometry(1.2+Math.random()*0.8,1.5+Math.random(),1.0),M4.metal);
+    mach.position.set(-12+mi*4.5, 0.8, 38+Math.random()*6); ch4Root.add(mach);
+    ch4Walls.push({minX:mach.position.x-0.8,maxX:mach.position.x+0.8,minY:0,maxY:2,minZ:mach.position.z-0.6,maxZ:mach.position.z+0.6});
+  }
+  // Bone piles in catacombs
+  [-14,-18,-22].forEach(function(bx){
+    var bpile=new THREE.Mesh(new THREE.SphereGeometry(0.4+Math.random()*0.3,6,6),M4.bone);
+    bpile.position.set(bx,0.2,56+Math.random()*4); ch4Root.add(bpile);
+  });
+  [14,18,22].forEach(function(bx){
+    var bpile=new THREE.Mesh(new THREE.SphereGeometry(0.4+Math.random()*0.3,6,6),M4.bone);
+    bpile.position.set(bx,0.2,56+Math.random()*4); ch4Root.add(bpile);
+  });
+  // Core chamber: scattered debris
+  for(var di4=0;di4<10;di4++){
+    var deb=new THREE.Mesh(new THREE.BoxGeometry(0.6+Math.random(),0.4,0.6+Math.random()),M4.rust);
+    deb.position.set(-16+Math.random()*32,0.2,84+Math.random()*20); ch4Root.add(deb);
+  }
+
+  // --- POWER CELLS ---
+  function makeCell(x,z,id,phase){
+    var g=new THREE.Group();
+    // Capsule body
+    var body4=new THREE.Mesh(new THREE.CapsuleGeometry(0.18,0.55,6,10),
+      new THREE.MeshStandardMaterial({color:0x00ffcc,roughness:0.3,emissive:0x00ffcc,emissiveIntensity:0.9}));
+    body4.position.y=0.9; g.add(body4);
+    // Metal bands
+    [0.55,0.85,1.15].forEach(function(by){
+      var band=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.06,8),
+        new THREE.MeshStandardMaterial({color:0x888888,roughness:0.4,metalness:0.8}));
+      band.position.y=by; g.add(band);
+    });
+    // Beacon column
+    var bec4=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02,0.22,4,8,1,true),
+      new THREE.MeshStandardMaterial({color:0x00ffcc,transparent:true,opacity:0.18,
+        emissive:0x00ffcc,emissiveIntensity:0.6,side:THREE.DoubleSide})
+    );
+    bec4.position.y=2.2; g.add(bec4);
+    g.position.set(x,0,z);
+    ch4Root.add(g);
+    var gl=new THREE.PointLight(0x00ffcc,2.2,10);
+    gl.position.set(x,2,z); ch4Root.add(gl);
+    ch4CellObjs.push({group:g,glow:gl,id:id,x:x,z:z,phase:phase});
+    return g;
+  }
+  makeCell(-18, 22, 'a', 0.0);   // West Tunnel
+  makeCell( 18, 22, 'b', 1.2);   // East Tunnel
+  makeCell(-20, 58, 'c', 2.4);   // North Catacomb
+  makeCell( 20, 58, 'd', 3.6);   // South Catacomb
+
+  // --- PROTOTYPE CORE MACHINE ---
+  ch4CoreG=new THREE.Group();
+  // Central pillar
+  var corePillar=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.6,5.5,12),M4.metal);
+  corePillar.position.y=2.75; ch4CoreG.add(corePillar);
+  // Core sphere (the glowing heart)
+  var coreSphere=new THREE.Mesh(new THREE.SphereGeometry(0.85,14,14),
+    new THREE.MeshStandardMaterial({color:0xff6600,roughness:0.2,metalness:0.4,
+      emissive:0xff3300,emissiveIntensity:0.6}));
+  coreSphere.position.y=4.8; ch4CoreG.add(coreSphere);
+  // Orbiting rings
+  [0,1,2].forEach(function(ri){
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(1.4+ri*0.4,0.08,6,24),
+      new THREE.MeshStandardMaterial({color:0xcc4400,roughness:0.3,metalness:0.7,
+        emissive:0xff6600,emissiveIntensity:0.5}));
+    ring.position.y=4.8;
+    ring.rotation.x=ri*Math.PI/3; ring.rotation.z=ri*Math.PI/4;
+    ch4CoreG.add(ring);
+    ch4CoreG.userData['ring'+ri]=ring;
+  });
+  // Cell slots (4 sockets around the base)
+  var slotPositions=[[1.8,0],[0,1.8],[-1.8,0],[0,-1.8]];
+  slotPositions.forEach(function(sp,si){
+    var slot=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.8,8),
+      new THREE.MeshStandardMaterial({color:0x111111,roughness:0.4,metalness:0.9}));
+    slot.position.set(sp[0],0.5,sp[1]); ch4CoreG.add(slot);
+    var slotLight=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.1,8),
+      new THREE.MeshStandardMaterial({color:0x333333,roughness:0.4,
+        emissive:0x333333,emissiveIntensity:0.0}));
+    slotLight.position.set(sp[0],0.95,sp[1]); ch4CoreG.add(slotLight);
+    ch4CoreG.userData['slot'+si]=slotLight;
+  });
+  // Sign
+  var coreSign=new THREE.Mesh(new THREE.BoxGeometry(2.5,0.45,0.08),
+    new THREE.MeshStandardMaterial({color:0xff4400,emissive:0xff4400,emissiveIntensity:0.0}));
+  coreSign.position.set(0,1.8,1.65); ch4CoreG.add(coreSign);
+  ch4CoreG.userData.sign=coreSign;
+  ch4CoreG.position.set(0,0,90);
+  ch4Root.add(ch4CoreG);
+  ch4CoreBeacon=new THREE.PointLight(0xff6600,0,20);
+  ch4CoreBeacon.position.set(0,6,90); ch4Root.add(ch4CoreBeacon);
+  ch4Walls.push({minX:-1.8,maxX:1.8,minY:0,maxY:5.5,minZ:88.2,maxZ:91.8});
+
+  // --- EXIT DOOR (back at Entry Shaft) ---
+  ch4ExitG=new THREE.Group();
+  var ed4=new THREE.Mesh(new THREE.BoxGeometry(4,4.5,0.3),M4.metal);
+  var ep4=new THREE.Mesh(new THREE.BoxGeometry(3.6,4.1,0.14),
+    new THREE.MeshStandardMaterial({color:0x001a0a,roughness:0.7}));
+  ep4.position.z=0.12;
+  var es4=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.45,0.08),M4.exit4);
+  es4.position.set(0,2.2,0.22);
+  ch4ExitG.add(ed4); ch4ExitG.add(ep4); ch4ExitG.add(es4);
+  ch4ExitG.position.set(0,2.25,-7.05);
+  ch4Root.add(ch4ExitG);
+  ch4ExitBeacon=new THREE.PointLight(0x00ff88,0,16);
+  ch4ExitBeacon.position.set(0,5,-6); ch4Root.add(ch4ExitBeacon);
+
+  // --- BUILD THE PROTOTYPE ENEMY ---
+  buildPrototype();
+
+  PROTO_PATROL_WPS=[
+    new THREE.Vector3(  0, 0,  0),
+    new THREE.Vector3(-18, 0, 20),
+    new THREE.Vector3(  0, 0, 42),
+    new THREE.Vector3( 18, 0, 20),
+    new THREE.Vector3(-20, 0, 58),
+    new THREE.Vector3( 20, 0, 58),
+    new THREE.Vector3(  0, 0, 70),
+    new THREE.Vector3(  0, 0, 90),
+  ];
+
+  ch4Root.visible = false;
+
+  // Ch4 grab targets
+  ch4CellObjs.forEach(function(c4){
+    c4.group.children.forEach(function(child){
+      registerGrabTarget(child, function(hand){ tryInteractCh4(); }, 4);
+    });
+  });
+  if(ch4CoreG){
+    ch4CoreG.children.forEach(function(child){
+      registerGrabTarget(child, function(hand){ tryInteractCh4(); }, 4);
+    });
+  }
+  if(ch4ExitG){
+    ch4ExitG.children.forEach(function(child){
+      registerGrabTarget(child, function(hand){ if(ch4Step===5) tryInteractCh4(); }, 4);
+    });
+  }
+}
+
+function buildPrototype(){
+  protoG=new THREE.Group();
+  // Massive metallic body
+  var pBody=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.6,2.4,10),
+    new THREE.MeshStandardMaterial({color:0x1a0a00,roughness:0.4,metalness:0.85}));
+  pBody.position.y=1.5; protoG.add(pBody);
+  // Exposed rib-cage wires
+  for(var ri=0;ri<6;ri++){
+    var rib=new THREE.Mesh(new THREE.TorusGeometry(0.72,0.04,6,16,Math.PI),
+      new THREE.MeshStandardMaterial({color:0xff3300,roughness:0.3,metalness:0.8,
+        emissive:0xff1100,emissiveIntensity:0.4}));
+    rib.position.y=0.7+ri*0.32; rib.rotation.y=ri*Math.PI/3;
+    protoG.add(rib);
+  }
+  // Head - angular, monstrous
+  var pHead=new THREE.Mesh(new THREE.SphereGeometry(0.62,10,8),
+    new THREE.MeshStandardMaterial({color:0x1a0800,roughness:0.35,metalness:0.9}));
+  pHead.scale.y=1.2; pHead.position.y=3.3; protoG.add(pHead);
+  // Multiple glowing eyes (4 total)
+  [[-0.24,3.45,0.5],[0.24,3.45,0.5],[0,3.2,0.52],[-0.1,3.6,0.5]].forEach(function(ep){
+    var eye=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,8),
+      new THREE.MeshStandardMaterial({color:0xff4400,emissive:0xff4400,emissiveIntensity:3.0}));
+    eye.position.set(ep[0],ep[1],ep[2]); protoG.add(eye);
+  });
+  // Helmet spikes
+  for(var sp=0;sp<6;sp++){
+    var spike=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.38,4),
+      new THREE.MeshStandardMaterial({color:0x333333,roughness:0.2,metalness:0.95}));
+    var sa=sp/6*Math.PI*2;
+    spike.position.set(Math.cos(sa)*0.45,3.85,Math.sin(sa)*0.45);
+    protoG.add(spike);
+  }
+  // Massive arms with claws
+  [-1,1].forEach(function(side){
+    var ua=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.10,1.6,8),
+      new THREE.MeshStandardMaterial({color:0x1a0800,roughness:0.4,metalness:0.85}));
+    ua.position.set(side*0.9,1.9,0); ua.rotation.z=side*0.65; protoG.add(ua);
+    var la=new THREE.Mesh(new THREE.CylinderGeometry(0.10,0.08,1.6,8),
+      new THREE.MeshStandardMaterial({color:0x1a0800,roughness:0.4,metalness:0.85}));
+    la.position.set(side*1.55,1.05,0); la.rotation.z=side*0.9; protoG.add(la);
+    for(var cl=0;cl<4;cl++){
+      var claw=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.28,4),
+        new THREE.MeshStandardMaterial({color:0xcc4400,roughness:0.2,metalness:0.9,
+          emissive:0x441100,emissiveIntensity:0.4}));
+      claw.position.set(side*(2.0+cl*0.08), 0.4+cl*0.04, 0.06*cl);
+      claw.rotation.z=side<0?-1.4:1.4; protoG.add(claw);
+    }
+  });
+  // Legs (thick)
+  [-0.38,0.38].forEach(function(side){
+    var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.12,1.4,8),
+      new THREE.MeshStandardMaterial({color:0x1a0800,roughness:0.4,metalness:0.8}));
+    leg.position.set(side,0.4,0); protoG.add(leg);
+    var foot=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.18,0.5),
+      new THREE.MeshStandardMaterial({color:0x111100,roughness:0.6}));
+    foot.position.set(side,-0.35,0.12); protoG.add(foot);
+  });
+  // Glowing core in chest
+  var chest=new THREE.Mesh(new THREE.SphereGeometry(0.22,10,10),
+    new THREE.MeshStandardMaterial({color:0xff6600,roughness:0.2,
+      emissive:0xff4400,emissiveIntensity:2.5}));
+  chest.position.set(0,1.8,0.62); protoG.add(chest);
+  protoGlow=new THREE.PointLight(0xff4400,0,12);
+  protoGlow.position.set(0,2,0); protoG.add(protoGlow);
+  protoG.position.set(0,0,50);
+  protoG.rotation.y=Math.PI;
+  ch4Root.add(protoG);
+}
+
+function collide4(pos,radius){
+  var x=pos.x,y=pos.y,z=pos.z;
+  for(var i=0;i<ch4Walls.length;i++){
+    var w=ch4Walls[i];
+    if(x>w.minX-radius&&x<w.maxX+radius&&y>w.minY-radius&&y<w.maxY+radius&&z>w.minZ-radius&&z<w.maxZ+radius){
+      var cx4=Math.max(w.minX,Math.min(w.maxX,x));
+      var cy4=Math.max(w.minY,Math.min(w.maxY,y));
+      var cz4=Math.max(w.minZ,Math.min(w.maxZ,z));
+      var dx4=x-cx4,dy4=y-cy4,dz4=z-cz4;
+      var dist4=Math.sqrt(dx4*dx4+dy4*dy4+dz4*dz4);
+      if(dist4<radius&&dist4>0.0001){
+        var push4=radius-dist4;
+        pos.x+=(dx4/dist4)*push4; pos.y+=(dy4/dist4)*push4; pos.z+=(dz4/dist4)*push4;
+        x=pos.x; y=pos.y; z=pos.z;
+      }
+    }
+  }
+}
+
+function nearbyObjectCh4(){
+  if(!ch4Built) return null;
+  var px=camera.position.x, pz=camera.position.z;
+  var R=gpForceInteract?999:4.8;
+  function d4(ax,az,bx,bz){var dx=ax-bx,dz=az-bz;return dx*dx+dz*dz;}
+  if(!ch4Cells.a && d4(px,pz,-18,22)<R*R) return 'cell_a';
+  if(!ch4Cells.b && d4(px,pz, 18,22)<R*R) return 'cell_b';
+  if(!ch4Cells.c && d4(px,pz,-20,58)<R*R) return 'cell_c';
+  if(!ch4Cells.d && d4(px,pz, 20,58)<R*R) return 'cell_d';
+  var allCells=ch4Cells.a&&ch4Cells.b&&ch4Cells.c&&ch4Cells.d;
+  if(allCells && ch4Step===4 && !ch4CoreActivated && d4(px,pz,0,90)<R*R) return 'core';
+  if(ch4Step===5 && d4(px,pz,0,0)<(gpForceInteract?9999:R*R)) return 'exit4';
+  return null;
+}
+
+function tryInteractCh4(){
+  if(!started||paused||dead||won) return;
+  if(interactCooldown>0) return;
+  var obj=nearbyObjectCh4();
+  if(!obj) return;
+  interactCooldown=0.5;
+  if(obj.startsWith('cell_')){
+    var cid=obj.replace('cell_','');
+    if(ch4Cells[cid]) return;
+    ch4Cells[cid]=true;
+    var found=ch4CellObjs.filter(function(c){return c.id===cid;})[0];
+    if(found){ found.group.visible=false; found.glow.visible=false; }
+    var collected=(ch4Cells.a?1:0)+(ch4Cells.b?1:0)+(ch4Cells.c?1:0)+(ch4Cells.d?1:0);
+    ch4Step=collected; // 1,2,3 or 4
+    // Light up corresponding core slot
+    var slotMesh=ch4CoreG.userData['slot'+(collected-1)];
+    if(slotMesh) slotMesh.material.emissiveIntensity=2.5,slotMesh.material.emissive.setHex(0x00ffcc);
+    slotR.textContent='Power Cell '+cid.toUpperCase();
+    var sw4=document.getElementById('slot-wrap');
+    if(sw4){sw4.classList.add('filled');}
+    playPickupChime();
+    var cellNames={a:'West Tunnel',b:'East Tunnel',c:'North Catacomb',d:'South Catacomb'};
+    if(collected<4){
+      setObjective(ch4Objectives[collected]);
+      showMsg('\u26A1 Cell '+cid.toUpperCase()+' Collected! ('+collected+'/4)',
+        'Find the next power cell \u2014 '+ch4Objectives[collected],3500);
+    } else {
+      ch4Step=4;
+      setObjective(ch4Objectives[4]);
+      // Pulse the core beacon
+      if(ch4CoreBeacon) ch4CoreBeacon.intensity=2.5;
+      if(ch4CoreG.userData.sign) ch4CoreG.userData.sign.material.emissiveIntensity=2.8;
+      showMsg('\u26A1 ALL 4 CELLS FOUND!','Head to the Core Chamber and ACTIVATE the Prototype Core!',5000);
+    }
+    if(!protoAwake){
+      protoAwake=true; protoState='patrol'; protoAlert=0.25;
+      if(protoGlow) protoGlow.intensity=1.0;
+      showMsg('\u26A0 Something is moving in the deep\u2026','The Prototype has awakened. Move fast!',3200);
+    }
+    heartbeatActive=true; playHeartbeat(0.4+collected*0.1);
+  } else if(obj==='core'){
+    ch4CoreActivated=true;
+    ch4Step=5;
+    setObjective(ch4Objectives[5]);
+    // Light the core chamber brilliantly
+    if(ch4CoreBeacon){ ch4CoreBeacon.intensity=8; ch4CoreBeacon.color.setHex(0xffaa00); }
+    var coreLight=ch4Lights[7];
+    if(coreLight){ coreLight.light.intensity=6; coreLight.light.color.setHex(0xff8800); }
+    var cs=ch4CoreG.children[1]; // core sphere
+    if(cs && cs.material){ cs.material.emissiveIntensity=5; cs.material.emissive.setHex(0xffaa00); }
+    if(ch4CoreG.userData.sign) ch4CoreG.userData.sign.material.color.setHex(0xffaa00);
+    // Exit beacon activates
+    if(ch4ExitBeacon){ ch4ExitBeacon.intensity=4; }
+    // Phase 2: Prototype goes berserk
+    protoPhase=2;
+    protoState='chase'; protoAlert=1.0;
+    if(protoGlow){ protoGlow.intensity=8; protoGlow.color.setHex(0xff2200); }
+    // Screen shake + flash
+    canvas.style.animation='shake 0.9s ease-out';
+    setTimeout(function(){canvas.style.animation='';},900);
+    var rageFl=document.getElementById('js-flash');
+    if(rageFl){ rageFl.style.background='rgba(255,80,0,0.88)'; rageFl.style.display='block';
+      setTimeout(function(){ rageFl.style.display='none'; rageFl.style.background=''; },400);}
+    showMsg('\u2605 CORE ACTIVATED! THE PROTOTYPE IS ENRAGED!',
+      'Sprint to the Entry Shaft EXIT \u2014 ESCAPE NOW!',5000);
+    heartbeatActive=true; playHeartbeat(1.0);
+  } else if(obj==='exit4'){
+    triggerWin4();
+  }
+}
+
+function updatePrototype(dt){
+  if(!protoG) return;
+  var now=Date.now();
+  if(!protoAwake){
+    protoG.rotation.y+=dt*0.2;
+    protoG.position.y=Math.sin(now*0.0005)*0.05;
+    if(protoGlow){ protoGlow.color.setHex(0x441100); protoGlow.intensity=0.2+Math.sin(now*0.0008)*0.15; }
+    return;
+  }
+  // Core rings rotate (if core activated)
+  if(ch4CoreActivated && ch4CoreG){
+    [0,1,2].forEach(function(ri){
+      var ring=ch4CoreG.userData['ring'+ri];
+      if(ring) ring.rotation.y+=dt*(0.8+ri*0.4)*(protoPhase===2?2.5:1.0);
+    });
+  }
+
+  var pp=camera.position, ep=protoG.position;
+  var dx=pp.x-ep.x, dz=pp.z-ep.z;
+  var dist=Math.sqrt(dx*dx+dz*dz);
+  var phaseSpeedMult=protoPhase===2?1.9:1.0;
+
+  // Breathing bob
+  ep.y=Math.sin(now*(protoPhase===2?0.012:0.006))*(protoPhase===2?0.14:0.06)*(0.5+protoAlert);
+
+  // Growl
+  protoGrowlTimer-=dt;
+  if(protoGrowlTimer<=0){
+    protoGrowlTimer=protoPhase===2?(1.5+Math.random()*2.5):(3.5+Math.random()*6);
+    if(dist<30) playGrowl(0.4+protoAlert*0.5+(protoPhase===2?0.4:0));
+  }
+
+  // Detect
+  var dc=protoPhase===2?PROTO_DETECT_CLOSE*1.5:PROTO_DETECT_CLOSE;
+  var df=protoPhase===2?PROTO_DETECT_FAR*1.4:PROTO_DETECT_FAR;
+  var canSee=(dist<dc)||(protoAlert>0&&dist<df);
+  if(canSee){
+    protoAlert=Math.min(1,protoAlert+dt*(protoPhase===2?2.8:1.6));
+    protoLastKnown.set(pp.x,0,pp.z);
+  } else {
+    protoAlert=Math.max(0,protoAlert-dt*(protoPhase===2?0.1:0.22));
+  }
+  if(protoAlert>0.65) protoState='chase';
+  else if(protoAlert>0.1){if(protoState!=='search'){protoState='search';protoSearchTimer=5+Math.random()*4;}}
+  else protoState='patrol';
+  if(protoPhase===2 && dist<PROTO_DETECT_FAR*1.8) protoState='chase';
+
+  var mx=0,mz4=0;
+  if(protoState==='chase'){
+    if(dist>PROTO_KILL){mx=dx/dist;mz4=dz/dist;}
+    if(dist>0.5) protoG.rotation.y=Math.atan2(dx,dz);
+    if(protoPhase===2) protoG.rotation.z=Math.sin(now*0.005)*0.14;
+  } else if(protoState==='search'){
+    protoSearchTimer-=dt;
+    var slx=protoLastKnown.x-ep.x,slz=protoLastKnown.z-ep.z,sd=Math.sqrt(slx*slx+slz*slz);
+    if(sd>1){mx=slx/sd;mz4=slz/sd;protoG.rotation.y=Math.atan2(slx,slz);}
+    if(protoSearchTimer<=0) protoState='patrol';
+    protoG.rotation.z=0;
+  } else {
+    var wp=PROTO_PATROL_WPS[protoWpIdx];
+    if(wp){
+      var wpx=wp.x-ep.x,wpz=wp.z-ep.z,wpd=Math.sqrt(wpx*wpx+wpz*wpz);
+      if(wpd<2.5){protoWpIdx=(protoWpIdx+1)%PROTO_PATROL_WPS.length;}
+      else{mx=wpx/wpd;mz4=wpz/wpd;protoG.rotation.y=Math.atan2(wpx,wpz);}
+    }
+    protoG.rotation.z=0;
+  }
+  var bspd=protoState==='chase'?(3.2+protoAlert*5):protoState==='search'?2.0:1.2;
+  var spd4=bspd*phaseSpeedMult;
+  ep.x+=mx*spd4*dt; ep.z+=mz4*spd4*dt;
+  ep.x=Math.max(-22,Math.min(22,ep.x));
+  ep.z=Math.max(-8, Math.min(106,ep.z));
+
+  // Glow update
+  if(protoPhase===2){
+    var pf=0.5+Math.sin(now*0.014)*0.5;
+    protoGlow.color.setHex(0xff2200);
+    protoGlow.intensity=4+pf*5+protoAlert*2;
+  } else if(protoState==='chase'){
+    protoGlow.color.setHex(0xff4400); protoGlow.intensity=2+protoAlert*4;
+  } else {
+    protoGlow.color.setHex(0x883300); protoGlow.intensity=protoAlert*1.5;
+  }
+
+  // HUD alert
+  var hudAlert=document.getElementById('huggy-alert');
+  if(dist<9&&protoAwake){
+    hudAlert.style.opacity='1';
+    hudAlert.textContent=protoPhase===2?'\u26A0 THE PROTOTYPE \u2014 RUN!':'\u26A0 PROTOTYPE CLOSE';
+    hudAlert.style.color=protoPhase===2?'#ff3300':'#ff8844';
+  }
+
+  if(dist<PROTO_KILL) triggerDeadCh4();
+}
+
+/* Start Chapter 4 */
+function startChapter4(){
+  started=true; dead=false; won=false; paused=false; fear=0;
+  interactCooldown=0;
+  stopHeartbeat();
+  clock.start();
+  ch4Step=0;
+  ch4Cells={a:false,b:false,c:false,d:false};
+  ch4CoreActivated=false;
+  protoAwake=false; protoAlert=0; protoState='patrol'; protoWpIdx=0; protoPhase=1;
+  if(!ch4Built){ buildChapter4Map(); ch4Built=true; }
+  // Reset cell visibility
+  ch4CellObjs.forEach(function(c){c.group.visible=true;c.glow.visible=true;});
+  // Reset core
+  if(ch4CoreBeacon) ch4CoreBeacon.intensity=0;
+  if(ch4ExitBeacon) ch4ExitBeacon.intensity=0;
+  if(ch4CoreG){
+    var cs2=ch4CoreG.children[1];
+    if(cs2&&cs2.material){cs2.material.emissiveIntensity=0.6;cs2.material.emissive.setHex(0xff3300);}
+    if(ch4CoreG.userData.sign) ch4CoreG.userData.sign.material.emissiveIntensity=0;
+    [0,1,2].forEach(function(ri){var r=ch4CoreG.userData['ring'+ri];if(r)r.rotation.y=0;});
+    [0,1,2,3].forEach(function(si){var s=ch4CoreG.userData['slot'+si];if(s){s.material.emissiveIntensity=0;s.material.emissive.setHex(0x333333);}});
+  }
+  // Reset Prototype
+  if(protoG){protoG.position.set(0,0,50);protoG.rotation.y=Math.PI;if(protoGlow)protoGlow.intensity=0;}
+  // Reset lights
+  ch4Lights.forEach(function(l){l.light.intensity=l.baseIntensity;});
+  // Reset inventory
+  slotR.textContent='Empty';
+  var sw4s=document.getElementById('slot-wrap');
+  if(sw4s){sw4s.classList.remove('filled');sw4s.classList.add('hi');}
+  // Camera start
+  camera.position.set(0,1.7,2); yaw=0; pitch=0;
+  // Visibility
+  scene.children.forEach(function(obj){
+    if(obj!==ch4Root&&obj!==camera&&!(obj instanceof THREE.AmbientLight)){obj.visible=false;}
+  });
+  ch4Root.visible=true;
+  scene.fog=new THREE.FogExp2(0x0a0400,0.030);
+  scene.background=new THREE.Color(0x060200);
+  document.getElementById('chapter-label').textContent='\uD83D\uDCCA Chapter 4';
+  // Show power cell slot (reuse slot-parts)
+  document.getElementById('gas-wrap').style.display='none';
+  document.getElementById('slot-parts').style.display='flex';
+  var spEl=document.getElementById('slot-parts-count');
+  if(spEl) spEl.textContent='0/4';
+  document.getElementById('grabpack-hud').style.display='flex';
+  document.getElementById('slot-grabpack').style.display='flex';
+  setObjective(ch4Objectives[0]);
+  showMsg('The Deep Below','Retrieve 4 Power Cells and activate the Prototype Core. Then escape.\nThe machine is waking up\u2026',5500);
+  startAmbient();
+  renderer.render(scene,camera);
+}
+
+function triggerDeadCh4(){
+  if(dead||won) return;
+  dead=true; stopHeartbeat();
+  if(document.exitPointerLock) document.exitPointerLock();
+  canvas.style.animation='shake 0.5s ease-out';
+  setTimeout(function(){canvas.style.animation='';},500);
+  playScream();
+  var jsEl=document.getElementById('jumpscare');
+  var flashEl=document.getElementById('js-flash');
+  var jsFace=jsEl.querySelector('#jumpscare-face');
+  jsEl.style.background='rgba(30,8,0,1)';
+  jsEl.style.display='flex'; flashEl.style.display='block';
+  jsFace.textContent='\u2620'; // skull
+  jsFace.style.animation='none'; void jsFace.offsetWidth; jsFace.style.animation='';
+  flashEl.style.animation='none'; void flashEl.offsetWidth; flashEl.style.animation='';
+  // Proto jumpscare canvas
+  var jsCv=document.getElementById('jumpscare-canvas');
+  if(jsCv){
+    jsCv.width=window.innerWidth; jsCv.height=window.innerHeight;
+    var jctx=jsCv.getContext('2d');
+    var jsT4=0; var jsAnim4;
+    (function jsFrame4(){
+      jsAnim4=requestAnimationFrame(jsFrame4);
+      jsT4+=0.05;
+      jctx.clearRect(0,0,jsCv.width,jsCv.height);
+      // Dark orange vignette
+      var vg=jctx.createRadialGradient(jsCv.width/2,jsCv.height/2,10,jsCv.width/2,jsCv.height/2,jsCv.height);
+      vg.addColorStop(0,'rgba(60,15,0,0.6)'); vg.addColorStop(1,'rgba(0,0,0,0.97)');
+      jctx.fillStyle=vg; jctx.fillRect(0,0,jsCv.width,jsCv.height);
+      // Pulsing orange eyes (4)
+      var ea4=0.7+Math.sin(jsT4*9)*0.3;
+      var positions=[
+        [jsCv.width/2-jsCv.width*0.14, jsCv.height/2-jsCv.height*0.06],
+        [jsCv.width/2+jsCv.width*0.14, jsCv.height/2-jsCv.height*0.06],
+        [jsCv.width/2-jsCv.width*0.05, jsCv.height/2+jsCv.height*0.05],
+        [jsCv.width/2+jsCv.width*0.18, jsCv.height/2+jsCv.height*0.03]
+      ];
+      positions.forEach(function(ep2,ei){
+        var ew=jsCv.width*0.055*(0.8+Math.sin(jsT4*5+ei)*0.2);
+        var eh=jsCv.height*0.028;
+        var eg=jctx.createRadialGradient(ep2[0],ep2[1],0,ep2[0],ep2[1],ew);
+        eg.addColorStop(0,'rgba(255,100,0,'+ea4+')');
+        eg.addColorStop(0.4,'rgba(200,40,0,0.5)');
+        eg.addColorStop(1,'rgba(0,0,0,0)');
+        jctx.fillStyle=eg; jctx.beginPath();
+        jctx.ellipse(ep2[0],ep2[1],ew,eh*2,0,0,Math.PI*2); jctx.fill();
+        jctx.fillStyle='rgba(255,80,0,'+ea4+')';
+        jctx.beginPath(); jctx.ellipse(ep2[0],ep2[1],ew,eh,0,0,Math.PI*2); jctx.fill();
+        jctx.fillStyle='rgba(5,2,0,0.95)';
+        jctx.beginPath(); jctx.ellipse(ep2[0],ep2[1],ew*0.22,eh*1.2,0,0,Math.PI*2); jctx.fill();
+      });
+      if(jsEl.style.display!=='flex') cancelAnimationFrame(jsAnim4);
+    })();
+    setTimeout(function(){cancelAnimationFrame(jsAnim4);jctx.clearRect(0,0,jsCv.width,jsCv.height);},1800);
+  }
+  setTimeout(function(){
+    jsEl.style.display='none';
+    jsEl.style.background='#000';
+    jsFace.textContent='\uD83D\uDE08';
+    var d4el=document.getElementById('dead4');
+    d4el.style.display='flex';
+    var bgCv=document.getElementById('dead4-bg');
+    if(bgCv){bgCv.width=window.innerWidth;bgCv.height=window.innerHeight;animateDead4BG(bgCv);}
+  },1800);
+}
+
+function triggerWin4(){
+  if(dead||won) return;
+  won=true; stopHeartbeat();
+  if(document.exitPointerLock) document.exitPointerLock();
+  var w4el=document.getElementById('win4');
+  w4el.style.display='flex';
+  var bgCv=document.getElementById('win4-bg');
+  if(bgCv){bgCv.width=window.innerWidth;bgCv.height=window.innerHeight;animateWin4BG(bgCv);}
+}
+
+function animateDead4BG(cv){
+  var cx=cv.getContext('2d'); var W=cv.width,H=cv.height;
+  var sparks=[];
+  for(var i=0;i<60;i++) sparks.push({
+    x:Math.random()*W, y:Math.random()*H,
+    vx:(Math.random()-0.5)*1.2, vy:(Math.random()-0.5)*1.2,
+    r:Math.random()*2+0.5, life:Math.random(),
+    hue:15+Math.random()*25
+  });
+  var t4=0;
+  function draw(){
+    t4+=0.016;
+    cx.fillStyle='rgba(12,3,0,0.14)'; cx.fillRect(0,0,W,H);
+    for(var i=0;i<3;i++){
+      var ang=t4*0.25+i*Math.PI*2/3;
+      var gx=W/2+Math.cos(ang)*W*0.35, gy=H/2+Math.sin(ang)*H*0.28;
+      var gr=cx.createRadialGradient(gx,gy,0,gx,gy,H*0.38);
+      gr.addColorStop(0,'rgba(200,50,0,0.05)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+      cx.fillStyle=gr; cx.fillRect(0,0,W,H);
+    }
+    sparks.forEach(function(s){
+      s.x+=s.vx; s.y+=s.vy; s.life-=0.005;
+      if(s.life<=0){s.life=1;s.x=Math.random()*W;s.y=Math.random()*H;}
+      if(s.x<0)s.x=W; if(s.x>W)s.x=0; if(s.y<0)s.y=H; if(s.y>H)s.y=0;
+      cx.save(); cx.globalAlpha=s.life*(0.3+Math.sin(t4*3+s.x)*0.3);
+      cx.fillStyle='hsl('+s.hue+',90%,60%)';
+      cx.beginPath(); cx.arc(s.x,s.y,s.r,0,Math.PI*2); cx.fill();
+      cx.restore();
+    });
+    var vg=cx.createRadialGradient(W/2,H/2,H*0.1,W/2,H/2,H*0.9);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(80,15,0,0.88)');
+    cx.fillStyle=vg; cx.fillRect(0,0,W,H);
+    if(document.getElementById('dead4').style.display==='flex') requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function animateWin4BG(cv){
+  var cx=cv.getContext('2d'); var W=cv.width,H=cv.height;
+  var debris=[];
+  for(var i=0;i<80;i++) debris.push({
+    x:Math.random()*W, y:H+Math.random()*H*0.5,
+    vx:(Math.random()-0.5)*1.5, vy:-(1+Math.random()*2.5),
+    r:Math.random()*2.5+0.5, a:Math.random(),
+    hue:25+Math.random()*40
+  });
+  var t4=0;
+  function draw(){
+    t4+=0.016;
+    cx.fillStyle='rgba(8,4,0,0.13)'; cx.fillRect(0,0,W,H);
+    // Rising sun glow from below
+    var sg=cx.createRadialGradient(W/2,H,0,W/2,H,H*0.9);
+    sg.addColorStop(0,'rgba(255,140,0,'+(0.06+Math.sin(t4*1.2)*0.02)+')');
+    sg.addColorStop(1,'rgba(0,0,0,0)');
+    cx.fillStyle=sg; cx.fillRect(0,0,W,H);
+    debris.forEach(function(d){
+      d.x+=d.vx; d.y+=d.vy;
+      if(d.y<-20){d.y=H+Math.random()*60;d.x=Math.random()*W;}
+      cx.save(); cx.globalAlpha=d.a*(0.4+Math.sin(t4*2+d.x*0.01)*0.4);
+      cx.fillStyle='hsl('+d.hue+',85%,65%)';
+      cx.beginPath(); cx.arc(d.x,d.y,d.r,0,Math.PI*2); cx.fill();
+      cx.restore();
+    });
+    var vg=cx.createRadialGradient(W/2,H/2,H*0.1,W/2,H/2,H*0.85);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(8,4,0,0.88)');
+    cx.fillStyle=vg; cx.fillRect(0,0,W,H);
+    if(document.getElementById('win4').style.display==='flex') requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+/* ── Ch4 button handlers ── */
+document.getElementById('play-ch4').addEventListener('click', function(){
+  currentChapter=4;
+  document.getElementById('main-menu').style.display='none';
+  document.getElementById('intro4').style.display='flex';
+  document.getElementById('chapter-label').textContent='\uD83D\uDCCA Chapter 4';
+});
+document.getElementById('start-btn4').addEventListener('click', function(){
+  document.getElementById('intro4').style.display='none';
+  startChapter4();
+});
+
+/* ── Ch4 thumbnail idle animation ── */
+(function(){
+  var cv=document.getElementById('prev4');
+  if(!cv) return;
+  var cx2=cv.getContext('2d'), W=320, H=180, t=0;
+  var sparks4=[];
+  for(var i=0;i<30;i++) sparks4.push({
+    x:Math.random()*W, y:Math.random()*H,
+    vx:(Math.random()-0.5)*0.35, vy:(Math.random()-0.5)*0.35,
+    a:Math.random()*0.5+0.1, r:Math.random()*1.8+0.4, phase:Math.random()*Math.PI*2
+  });
+  function draw(){
+    t+=0.016;
+    cx2.fillStyle='#070300'; cx2.fillRect(0,0,W,H);
+    // Corridor vp lines
+    cx2.strokeStyle='rgba(60,20,0,0.4)'; cx2.lineWidth=0.8;
+    for(var xp=0;xp<=W;xp+=40){
+      cx2.beginPath(); cx2.moveTo(xp,H); cx2.lineTo(W/2,H*0.52); cx2.stroke();
+    }
+    cx2.fillStyle='rgba(10,4,0,0.85)'; cx2.fillRect(0,0,W,H*0.52);
+    // Flickering lamps (orange-red)
+    [[55,H*0.38],[W-55,H*0.38]].forEach(function(lp,li){
+      var flk=0.3+0.5*Math.sin(t*8+li*1.7)*(Math.random()>0.93?0.1:1);
+      var lg=cx2.createRadialGradient(lp[0],lp[1],0,lp[0],lp[1],55);
+      lg.addColorStop(0,'rgba(255,80,0,'+(0.28*flk)+')'); lg.addColorStop(1,'rgba(255,80,0,0)');
+      cx2.fillStyle=lg; cx2.fillRect(lp[0]-55,lp[1]-55,110,110);
+    });
+    // Sparks
+    sparks4.forEach(function(s){
+      s.x+=s.vx; s.y+=s.vy;
+      if(s.x<0)s.x=W; if(s.x>W)s.x=0; if(s.y<0)s.y=H; if(s.y>H)s.y=0;
+      cx2.fillStyle='rgba(255,80,0,'+(s.a*(0.5+Math.sin(t*4+s.phase)*0.5))+')';
+      cx2.beginPath(); cx2.arc(s.x,s.y,s.r,0,Math.PI*2); cx2.fill();
+    });
+    // Prototype eye flicker
+    var ec=(t%7); var ea=0;
+    if(ec>3.5) ea=Math.min(1,(ec-3.5)/0.5)*(0.7+0.3*Math.sin(t*5));
+    if(ec>6.5) ea=Math.max(0,1-(ec-6.5)/0.5);
+    if(ea>0){
+      var eyePositions=[W/2-28,W/2-8,W/2+8,W/2+22];
+      eyePositions.forEach(function(ex){
+        var eg=cx2.createRadialGradient(ex,H*0.44,0,ex,H*0.44,12);
+        eg.addColorStop(0,'rgba(255,80,0,'+ea+')');
+        eg.addColorStop(0.4,'rgba(200,40,0,'+(ea*0.7)+')');
+        eg.addColorStop(1,'rgba(0,0,0,0)');
+        cx2.fillStyle=eg; cx2.fillRect(ex-12,H*0.44-12,24,24);
+        cx2.fillStyle='rgba(0,0,0,'+(ea*0.9)+')';
+        cx2.beginPath(); cx2.arc(ex,H*0.44,2.5,0,Math.PI*2); cx2.fill();
+      });
+    }
+    // Scanlines
+    cx2.save(); cx2.globalAlpha=0.04;
+    for(var sy=0;sy<H;sy+=4){ cx2.fillStyle='#000'; cx2.fillRect(0,sy,W,2); }
+    cx2.restore();
+  }
+  function loop(){ draw(); requestAnimationFrame(loop); }
+  loop();
+})();
+
+/* ── Game loop: integrate Ch4 ── */
+// Patch animate() to handle Ch4 movement, collision, enemy, and HUD
+var _origAnimate = animate;
+// We hook into the existing animate by patching movement/collision/enemy lines:
+// The existing animate already calls collide3 for ch>=3, enemy for ch3, etc.
+// We now need to patch those sections. Since animate is already running, we override key checks below
+// by patching the global collide/enemy/HUD calls via the existing chapter checks.
+// The animate function already has: else { collide3 } and else { updateCatNap / updateGas }
+// We extend those by adding ch4 branches inside the existing animate closure.
+// Since we can't rewrite animate here, we intercept via the tick:
+var _ch4Tick = function(dt, t){
+  if(currentChapter !== 4) return;
+  // Collision
+  collide4(camera.position, 0.45);
+  camera.position.x = Math.max(-24, Math.min(24, camera.position.x));
+  camera.position.z = Math.max(-9,  Math.min(110, camera.position.z));
+  // Enemy
+  updatePrototype(dt);
+  // Power cell slot HUD
+  document.getElementById('gas-wrap').style.display='none';
+  document.getElementById('slot-parts').style.display='flex';
+  var collected4=(ch4Cells.a?1:0)+(ch4Cells.b?1:0)+(ch4Cells.c?1:0)+(ch4Cells.d?1:0);
+  var spEl4=document.getElementById('slot-parts-count');
+  if(spEl4) spEl4.textContent=collected4+'/4';
+  var spSlot4=document.getElementById('slot-parts');
+  if(spSlot4){
+    spSlot4.classList.toggle('filled',collected4>0);
+    spSlot4.classList.toggle('hi',collected4===4&&ch4Step<5);
+  }
+  // Core beacon pulse
+  if(ch4CoreBeacon && ch4Step===4 && !ch4CoreActivated)
+    ch4CoreBeacon.intensity=2+Math.sin(t*5)*0.8;
+  if(ch4ExitBeacon && ch4Step===5)
+    ch4ExitBeacon.intensity=3+Math.sin(t*6)*1.2;
+  // Core rings spin gently when not activated
+  if(ch4CoreG && !ch4CoreActivated){
+    [0,1,2].forEach(function(ri){
+      var ring=ch4CoreG.userData['ring'+ri];
+      if(ring) ring.rotation.y+=dt*0.25*(1+ri*0.3);
+    });
+  }
+  // Fear driven by proto distance
+  var pd=protoG?camera.position.distanceTo(protoG.position):99;
+  if(protoAwake){
+    var targetFear4=protoAlert>0.5?Math.min(1,protoAlert+(1-Math.min(pd,20)/20)*0.5):protoAlert*0.6;
+    fear+=(targetFear4-fear)*dt*1.5;
+  } else {
+    fear=Math.max(0,fear-dt*0.1);
+  }
+  document.getElementById('fear-bar').style.width=(fear*100)+'%';
+  document.getElementById('fear-vignette').style.background='radial-gradient(ellipse at center,transparent 30%,rgba(200,60,0,'+(fear*0.55)+') 100%)';
+  document.getElementById('fear-vignette').style.opacity='1';
+  // Objective arrow
+  if(ch4Step<=5){
+    var tp4=CH4_OBJ_POS[ch4Step];
+    if(tp4){
+      var adx4=tp4.x-camera.position.x, adz4=tp4.z-camera.position.z;
+      var adist4=Math.sqrt(adx4*adx4+adz4*adz4);
+      objArrow.style.transform='rotate('+( -(Math.atan2(adx4,adz4)-yaw)*180/Math.PI )+'deg)';
+      objDist.textContent=adist4>2?Math.round(adist4)+'m away':'Right here!';
+    }
+  }
+  // Interact hint
+  var near4=nearbyObjectCh4();
+  if(near4){ intHint.textContent=CH4_LABELS[near4]||'[E] Interact'; intHint.style.display='block'; }
+  else      { intHint.style.display='none'; }
+  // Grabpack for ch4
+  grabpackG.visible=true;
+};
+
+// Patch animate to insert ch4 logic
+(function(){
+  var origRAF=requestAnimationFrame;
+  // We just re-bind the animate function's chapter dispatch by overriding the
+  // collision + enemy + HUD sections via a post-render hook injected via renderer
+  var _origSetSize = renderer.setSize.bind(renderer);
+  // Inject ch4 tick into the animation by overriding fireGrab for ch4
+  var origFireGrab = fireGrab;
+  window.fireGrab = function(hand){
+    if(currentChapter===4){
+      // Allow grabpack in ch4 too
+      if(!started||paused||dead||won) return;
+      var isBlue=(hand==='blue');
+      if(isBlue){ gpBlueActive=true; gpBlueTimer=0.35; }
+      else       { gpRedActive=true;  gpRedTimer=0.35; }
+      var flashEl=document.getElementById('grab-flash');
+      flashEl.className=isBlue?'blue-flash':'red-flash';
+      flashEl.style.opacity='1';
+      setTimeout(function(){flashEl.style.opacity='0';},120);
+      var iconEl=document.getElementById(isBlue?'gp-blue':'gp-red');
+      iconEl.classList.add('firing');
+      setTimeout(function(){iconEl.classList.remove('firing');},200);
+      var line=isBlue?gpBlueLine:gpRedLine;
+      line.material.opacity=0.85;
+      setTimeout(function(){line.material.opacity=0.0;},220);
+      gpRaycaster.setFromCamera({x:0,y:0},camera);
+      var hits=gpRaycaster.intersectObjects(
+        grabTargets.filter(function(tt){return tt.chapter===0||tt.chapter===4;})
+                   .map(function(tt){return tt.mesh;}),true);
+      if(hits.length&&hits[0].distance<=GP_REACH){
+        var hitMesh=hits[0].object;
+        var target=grabTargets.find(function(tt){return tt.mesh===hitMesh||(hitMesh.parent&&tt.mesh===hitMesh.parent);});
+        if(target){ playGrabSound(isBlue); gpForceInteract=true; target.onGrab(hand); gpForceInteract=false; }
+      } else { playGrabMiss(isBlue); }
+      return;
+    }
+    origFireGrab(hand);
+  };
+})();
+
+// Register ch4 tick in the animation loop by hooking into animate
+(function(){
+  var _origAnimate4 = window.animate;
+  if(!_origAnimate4) return;
+  // Replace animate with a version that injects ch4 logic
+  // We do this by wrapping requestAnimationFrame
+  var _raf4Hook = function(){
+    requestAnimationFrame(_raf4Hook);
+    if(!started||dead||won||paused) return;
+    if(currentChapter!==4) return;
+    var dt4=Math.min(clock.getDelta(),0.05);
+    var tt4=clock.getElapsedTime();
+    _ch4Tick(dt4, tt4);
+  };
+  requestAnimationFrame(_raf4Hook);
+})();
+
+// Also hook into the E key interact for ch4
+(function(){
+  var origTryInteract=window.tryInteract;
+  var origKeyDown=null;
+  // We override the keydown handler to also call tryInteractCh4
+  document.addEventListener('keydown', function(ev){
+    if(ev.code==='KeyE' && currentChapter===4 && started && !paused && !dead && !won){
+      tryInteractCh4();
+    }
+  });
+})();
+
+})(); // end module IIFE
+</script>
 </body>
 </html>
