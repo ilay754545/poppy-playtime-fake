@@ -1,141 +1,324 @@
 <!DOCTYPE html>
-<!-- PLAYTIME FACTORY – Chapter 1 | Fully self-contained, no server needed -->
+<!-- PLAYTIME FACTORY – Multi-Chapter | Fully self-contained, no server needed -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Playtime Factory - Chapter 1</title>
+  <title>Playtime Factory</title>
   <style>
     *{margin:0;padding:0;box-sizing:border-box;}
     body{background:#000;overflow:hidden;font-family:'Segoe UI',sans-serif;}
     canvas{display:block;}
     #hud{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:10;}
+
+    /* Crosshair */
     #crosshair{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:20px;height:20px;}
     #crosshair::before,#crosshair::after{content:'';position:absolute;background:rgba(255,255,255,0.85);}
     #crosshair::before{width:2px;height:20px;left:9px;top:0;}
     #crosshair::after{width:20px;height:2px;top:9px;left:0;}
-    #interact-hint{position:absolute;bottom:120px;left:50%;transform:translateX(-50%);
-      background:rgba(0,0,0,0.75);color:#fff;padding:8px 18px;border-radius:20px;
-      font-size:15px;border:1px solid rgba(255,255,255,0.3);display:none;white-space:nowrap;}
-    #objective{position:absolute;top:24px;right:24px;background:rgba(0,0,0,0.7);color:#ffd700;
-      padding:12px 18px;border-radius:10px;font-size:14px;border-left:3px solid #ffd700;
-      max-width:260px;line-height:1.6;transition:opacity 1s;}
-    #objective .ot{font-size:11px;color:#aaa;text-transform:uppercase;margin-bottom:4px;}
+
+    /* Interact hint */
+    #interact-hint{position:absolute;bottom:130px;left:50%;transform:translateX(-50%);
+      background:rgba(0,0,0,0.82);color:#fff;padding:9px 22px;border-radius:24px;
+      font-size:15px;border:1px solid rgba(255,255,255,0.25);display:none;white-space:nowrap;
+      text-shadow:0 1px 4px #000;}
+
+    /* Objective */
+    #objective{position:absolute;top:24px;right:24px;background:rgba(0,0,0,0.75);color:#ffd700;
+      padding:13px 18px;border-radius:12px;font-size:14px;border-left:3px solid #ffd700;
+      max-width:270px;line-height:1.7;transition:opacity 1s;backdrop-filter:blur(4px);}
+    #objective .ot{font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
     #obj-arrow-wrap{margin-top:8px;display:flex;align-items:center;gap:6px;font-size:12px;color:#ffb300;}
     #obj-arrow{font-size:22px;line-height:1;transition:transform 0.2s;}
     #obj-dist{font-size:11px;color:#aaa;}
-    #stamina-wrap{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);
-      width:200px;background:rgba(0,0,0,0.5);border-radius:6px;border:1px solid rgba(255,255,255,0.15);overflow:hidden;}
+
+    /* Stamina */
+    #stamina-wrap{position:absolute;bottom:115px;left:50%;transform:translateX(-50%);
+      width:220px;background:rgba(0,0,0,0.55);border-radius:6px;
+      border:1px solid rgba(255,255,255,0.12);overflow:hidden;}
     #stamina-bar{height:8px;background:linear-gradient(90deg,#22c55e,#86efac);width:100%;transition:width .1s;}
+    #stamina-label{font-size:9px;color:#666;text-align:center;padding:2px 0 3px;}
+
+    /* Fear meter */
+    #fear-wrap{position:absolute;bottom:95px;left:50%;transform:translateX(-50%);
+      width:220px;background:rgba(0,0,0,0.55);border-radius:6px;
+      border:1px solid rgba(255,80,80,0.2);overflow:hidden;}
+    #fear-bar{height:6px;background:linear-gradient(90deg,#dc2626,#f87171);width:0%;transition:width .15s;}
+    #fear-label{font-size:9px;color:#666;text-align:center;padding:2px 0 3px;}
+
+    /* Inventory */
     #inv{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);display:flex;gap:14px;}
-    .slot{width:64px;height:64px;border-radius:10px;background:rgba(0,0,0,0.7);
-      border:2px solid rgba(255,255,255,0.2);display:flex;flex-direction:column;
-      align-items:center;justify-content:center;font-size:11px;color:#777;text-align:center;line-height:1.3;}
-    .slot.hi{border-color:#ffd700;color:#ffd700;}
+    .slot{width:68px;height:68px;border-radius:12px;background:rgba(0,0,0,0.72);
+      border:2px solid rgba(255,255,255,0.18);display:flex;flex-direction:column;
+      align-items:center;justify-content:center;font-size:11px;color:#777;
+      text-align:center;line-height:1.3;transition:border-color .3s,box-shadow .3s;}
+    .slot.hi{border-color:#ffd700;color:#ffd700;box-shadow:0 0 14px rgba(255,215,0,0.35);}
+    .slot.filled{border-color:#a78bfa;color:#e9d5ff;box-shadow:0 0 12px rgba(167,139,250,0.3);}
     .slot small{font-size:9px;color:#444;margin-top:2px;}
-    #mouse-hint{position:absolute;bottom:200px;left:50%;transform:translateX(-50%);
-      background:rgba(0,0,0,0.55);color:#999;padding:5px 14px;border-radius:14px;
-      font-size:12px;white-space:nowrap;transition:opacity 1s;}
-    #msg{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
-      background:rgba(0,0,0,0.88);color:#fff;padding:28px 40px;border-radius:16px;
-      font-size:18px;text-align:center;border:2px solid rgba(255,255,255,0.15);
-      display:none;z-index:50;max-width:460px;line-height:1.6;pointer-events:none;transition:opacity .5s;}
-    #msg h2{font-size:26px;margin-bottom:10px;color:#ffd700;}
+
+    /* Mouse hint */
+    #mouse-hint{position:absolute;bottom:210px;left:50%;transform:translateX(-50%);
+      background:rgba(0,0,0,0.5);color:#777;padding:5px 14px;border-radius:14px;
+      font-size:11px;white-space:nowrap;transition:opacity 1.5s;}
+
+    /* Message popup */
+    #msg{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%);
+      background:rgba(5,0,12,0.92);color:#fff;padding:28px 44px;border-radius:18px;
+      font-size:17px;text-align:center;border:1px solid rgba(255,255,255,0.12);
+      display:none;z-index:50;max-width:480px;line-height:1.65;
+      pointer-events:none;transition:opacity .5s;backdrop-filter:blur(8px);}
+    #msg h2{font-size:24px;margin-bottom:8px;color:#ffd700;}
+
+    /* Vignette */
     #fog{position:fixed;inset:0;pointer-events:none;z-index:5;
-      background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,0.6) 100%);}
-    #intro{position:fixed;inset:0;z-index:200;background:#000;
+      background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,0.72) 100%);
+      transition:opacity .5s;}
+
+    /* Fear vignette overlay */
+    #fear-vignette{position:fixed;inset:0;pointer-events:none;z-index:6;
+      background:radial-gradient(ellipse at center,transparent 30%,rgba(180,0,0,0) 100%);
+      opacity:0;transition:opacity .2s;}
+
+    /* Footstep visual (tiny pulse on crosshair) */
+    #step-pulse{position:absolute;top:50%;left:50%;width:6px;height:6px;
+      border-radius:50%;background:rgba(255,255,255,0.5);
+      transform:translate(-50%,-50%);opacity:0;pointer-events:none;}
+
+    /* Intro */
+    #intro{position:fixed;inset:0;z-index:200;
+      background:radial-gradient(ellipse at 50% 40%,#120020 0%,#000 100%);
       display:flex;flex-direction:column;align-items:center;justify-content:center;
       color:#fff;text-align:center;padding:20px;}
-    #intro h1{font-size:52px;font-weight:900;color:#d946ef;letter-spacing:4px;margin-bottom:6px;
-      text-shadow:0 0 40px #a21caf,0 0 80px #7e22ce;}
-    #intro h2{font-size:22px;color:#a78bfa;margin-bottom:10px;}
-    #intro p{color:#888;font-size:14px;max-width:480px;line-height:1.8;margin-bottom:24px;}
-    #intro .ctrl{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);
-      border-radius:12px;padding:14px 26px;font-size:13px;color:#ccc;text-align:left;
-      margin-bottom:26px;line-height:2.1;}
+    #intro h1{font-size:56px;font-weight:900;color:#d946ef;letter-spacing:5px;margin-bottom:6px;
+      text-shadow:0 0 40px #a21caf,0 0 90px #7e22ce;}
+    #intro .sub{font-size:13px;color:#7c3aed;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;}
+    #intro h2{font-size:20px;color:#a78bfa;margin-bottom:10px;}
+    #intro p{color:#777;font-size:13px;max-width:500px;line-height:1.9;margin-bottom:22px;}
+    #intro .ctrl{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);
+      border-radius:14px;padding:16px 28px;font-size:13px;color:#bbb;text-align:left;
+      margin-bottom:28px;line-height:2.2;min-width:320px;}
     #intro .ctrl span{color:#ffd700;font-weight:bold;}
-    #start-btn{padding:13px 46px;font-size:20px;font-weight:bold;letter-spacing:2px;
+    #intro .ctrl .hint{font-size:11px;color:#555;margin-top:6px;}
+    #start-btn{padding:14px 52px;font-size:20px;font-weight:bold;letter-spacing:2px;
       background:linear-gradient(135deg,#d946ef,#7c3aed);color:#fff;border:none;
-      border-radius:50px;cursor:pointer;box-shadow:0 0 30px rgba(217,70,239,0.5);
+      border-radius:50px;cursor:pointer;box-shadow:0 0 32px rgba(217,70,239,0.55);
       transition:transform .15s,box-shadow .15s;}
-    #start-btn:hover{transform:scale(1.06);box-shadow:0 0 50px rgba(217,70,239,0.8);}
+    #start-btn:hover{transform:scale(1.07);box-shadow:0 0 55px rgba(217,70,239,0.85);}
+
+    /* Dead / Win */
     #dead,#win{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;
       align-items:center;justify-content:center;text-align:center;color:#fff;}
-    #dead{background:rgba(160,0,0,0.93);}
-    #win{background:rgba(0,18,0,0.95);}
-    #dead h1{font-size:60px;text-shadow:0 0 30px red;}
-    #win h1{font-size:52px;color:#4ade80;text-shadow:0 0 30px #16a34a;}
-    #dead p,#win p{font-size:17px;color:#ddd;margin:12px 0 22px;}
-    #dead button,#win button{padding:11px 34px;font-size:17px;font-weight:bold;
-      background:#fff;color:#111;border:none;border-radius:8px;cursor:pointer;}
+    #dead{background:rgba(140,0,0,0.95);}
+    #win{background:radial-gradient(ellipse at center,#001a00 0%,#000 100%);}
+    #dead h1{font-size:64px;text-shadow:0 0 40px red;letter-spacing:2px;}
+    #win h1{font-size:54px;color:#4ade80;text-shadow:0 0 36px #16a34a;}
+    #dead p,#win p{font-size:16px;color:#ddd;margin:14px 0 26px;max-width:400px;line-height:1.7;}
+    #dead .score,#win .score{font-size:13px;color:#888;margin-bottom:10px;}
+    #dead button,#win button{padding:12px 36px;font-size:17px;font-weight:bold;
+      background:#fff;color:#111;border:none;border-radius:10px;cursor:pointer;
+      transition:transform .1s;}
+    #dead button:hover,#win button:hover{transform:scale(1.05);}
 
-    /* ── JUMPSCARE ── */
+    /* Jumpscare */
     #jumpscare{position:fixed;inset:0;z-index:500;display:none;
       background:#000;align-items:center;justify-content:center;flex-direction:column;}
     #jumpscare-face{font-size:0px;line-height:1;text-align:center;
       animation:jsGrow 0.55s ease-out forwards;}
     @keyframes jsGrow{
       0%  {font-size:60px; opacity:0; transform:scale(0.3);}
-      40% {font-size:260px; opacity:1; transform:scale(1.08);}
-      70% {transform:scale(0.95);}
-      100%{font-size:260px; opacity:1; transform:scale(1);}
+      40% {font-size:280px; opacity:1; transform:scale(1.1);}
+      70% {transform:scale(0.94);}
+      100%{font-size:280px; opacity:1; transform:scale(1);}
     }
-    #js-flash{position:fixed;inset:0;background:#ff0000;z-index:499;
-      animation:jsFlash 0.5s ease-out forwards;pointer-events:none;}
-    @keyframes jsFlash{0%{opacity:0.9;}100%{opacity:0;}}
+    #js-flash{position:fixed;inset:0;background:#cc0000;z-index:499;
+      animation:jsFlash 0.45s ease-out forwards;pointer-events:none;}
+    @keyframes jsFlash{0%{opacity:1;}100%{opacity:0;}}
     @keyframes shake{
       0%,100%{transform:translate(0,0);}
-      15%{transform:translate(-18px,8px);}
-      30%{transform:translate(18px,-8px);}
-      45%{transform:translate(-14px,6px);}
-      60%{transform:translate(14px,-6px);}
-      75%{transform:translate(-8px,4px);}
-      90%{transform:translate(8px,-4px);}
+      12%{transform:translate(-20px,10px);}
+      25%{transform:translate(20px,-10px);}
+      37%{transform:translate(-15px,7px);}
+      50%{transform:translate(15px,-7px);}
+      62%{transform:translate(-9px,4px);}
+      75%{transform:translate(9px,-4px);}
+      87%{transform:translate(-4px,2px);}
     }
 
-    /* ── FLASHLIGHT HUD ── */
-    #flashlight-hint{position:absolute;bottom:160px;left:50%;transform:translateX(-50%);
-      background:rgba(0,0,0,0.55);color:#ffd700;padding:4px 12px;border-radius:10px;
-      font-size:12px;white-space:nowrap;pointer-events:none;}
+    /* Flashlight HUD */
+    #flashlight-hint{position:absolute;bottom:168px;left:50%;transform:translateX(-50%);
+      background:rgba(0,0,0,0.55);color:#ffd700;padding:4px 14px;border-radius:10px;
+      font-size:11px;white-space:nowrap;pointer-events:none;letter-spacing:.5px;}
 
-    /* ── PAUSE SCREEN ── */
+    /* Huggy alert indicator */
+    #huggy-alert{position:absolute;top:50%;left:50%;transform:translate(-50%,60px);
+      font-size:11px;color:#ff4444;letter-spacing:1px;text-transform:uppercase;
+      opacity:0;transition:opacity .3s;pointer-events:none;font-weight:bold;
+      text-shadow:0 0 8px #ff0000;}
+
+    /* Pause */
     #pause{position:fixed;inset:0;z-index:400;display:none;
       flex-direction:column;align-items:center;justify-content:center;
-      background:rgba(0,0,0,0.78);backdrop-filter:blur(8px);color:#fff;text-align:center;}
-    #pause h1{font-size:54px;font-weight:900;letter-spacing:5px;color:#d946ef;
-      text-shadow:0 0 30px #a21caf,0 0 60px #7e22ce;margin-bottom:10px;}
-    #pause p{font-size:15px;color:#aaa;margin-bottom:28px;}
-    #pause button{padding:12px 42px;font-size:17px;font-weight:bold;letter-spacing:1px;
+      background:rgba(0,0,0,0.82);backdrop-filter:blur(10px);color:#fff;text-align:center;}
+    #pause h1{font-size:56px;font-weight:900;letter-spacing:5px;color:#d946ef;
+      text-shadow:0 0 32px #a21caf,0 0 64px #7e22ce;margin-bottom:10px;}
+    #pause p{font-size:14px;color:#888;margin-bottom:30px;}
+    #pause .pbtn{padding:12px 44px;font-size:17px;font-weight:bold;letter-spacing:1px;
       background:linear-gradient(135deg,#d946ef,#7c3aed);color:#fff;border:none;
       border-radius:50px;cursor:pointer;box-shadow:0 0 24px rgba(217,70,239,0.45);
+      transition:transform .15s,box-shadow .15s;margin:6px;}
+    #pause .pbtn:hover{transform:scale(1.06);box-shadow:0 0 40px rgba(217,70,239,0.7);}
+    #pause .pbtn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.2);
+      color:#aaa;box-shadow:none;}
+    #pause .pbtn.ghost:hover{background:rgba(255,255,255,0.05);box-shadow:none;}
+
+    /* ── MAIN MENU ── */
+    #main-menu{position:fixed;inset:0;z-index:600;
+      background:radial-gradient(ellipse at 50% 30%,#0a0018 0%,#000 100%);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      color:#fff;text-align:center;padding:20px;overflow:hidden;}
+    #main-menu .mm-logo{font-size:64px;font-weight:900;color:#d946ef;letter-spacing:6px;
+      text-shadow:0 0 60px #a21caf,0 0 120px #7e22ce,0 0 3px #fff;
+      margin-bottom:4px;animation:logoPulse 3s ease-in-out infinite;}
+    @keyframes logoPulse{0%,100%{text-shadow:0 0 60px #a21caf,0 0 120px #7e22ce;}
+      50%{text-shadow:0 0 80px #d946ef,0 0 160px #a21caf,0 0 5px #fff;}}
+    #main-menu .mm-sub{font-size:13px;color:#7c3aed;letter-spacing:4px;
+      text-transform:uppercase;margin-bottom:40px;}
+    #main-menu .mm-chapters{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin-bottom:32px;}
+    .ch-card{width:240px;border-radius:20px;padding:28px 20px 22px;cursor:pointer;
+      border:1px solid rgba(255,255,255,0.1);transition:transform .2s,box-shadow .2s;
+      position:relative;overflow:hidden;text-align:center;}
+    .ch-card:hover{transform:translateY(-6px) scale(1.03);}
+    .ch-card .ch-num{font-size:11px;letter-spacing:3px;text-transform:uppercase;
+      color:#888;margin-bottom:6px;}
+    .ch-card .ch-title{font-size:20px;font-weight:800;margin-bottom:8px;letter-spacing:1px;}
+    .ch-card .ch-desc{font-size:12px;color:#999;line-height:1.7;margin-bottom:16px;}
+    .ch-card .ch-btn{display:inline-block;padding:9px 28px;border-radius:50px;font-size:14px;
+      font-weight:bold;letter-spacing:1px;border:none;cursor:pointer;
       transition:transform .15s,box-shadow .15s;}
-    #pause button:hover{transform:scale(1.06);box-shadow:0 0 40px rgba(217,70,239,0.7);}
+    .ch-card .ch-btn:hover{transform:scale(1.08);}
+    .ch-card-1{background:linear-gradient(160deg,#1a0030 0%,#0a001a 100%);
+      box-shadow:0 0 40px rgba(124,58,237,0.25);}
+    .ch-card-1:hover{box-shadow:0 0 60px rgba(167,139,250,0.45);}
+    .ch-card-1 .ch-title{color:#c084fc;}
+    .ch-card-1 .ch-btn{background:linear-gradient(135deg,#d946ef,#7c3aed);
+      color:#fff;box-shadow:0 0 20px rgba(217,70,239,0.5);}
+    .ch-card-2{background:linear-gradient(160deg,#001a10 0%,#000a06 100%);
+      box-shadow:0 0 40px rgba(0,200,100,0.2);}
+    .ch-card-2:hover{box-shadow:0 0 60px rgba(74,222,128,0.4);}
+    .ch-card-2 .ch-title{color:#4ade80;}
+    .ch-card-2 .ch-btn{background:linear-gradient(135deg,#22c55e,#15803d);
+      color:#fff;box-shadow:0 0 20px rgba(34,197,94,0.45);}
+    .ch-card .ch-badge{position:absolute;top:14px;right:14px;font-size:10px;
+      padding:3px 9px;border-radius:20px;letter-spacing:1px;font-weight:bold;}
+    .ch-badge-new{background:rgba(34,197,94,0.2);color:#4ade80;border:1px solid rgba(74,222,128,0.3);}
+    .ch-badge-done{background:rgba(167,139,250,0.15);color:#a78bfa;border:1px solid rgba(167,139,250,0.3);}
+    .mm-footer{font-size:11px;color:#333;letter-spacing:2px;text-transform:uppercase;}
+    .mm-bg-huggy{position:absolute;bottom:-60px;right:-40px;font-size:340px;opacity:0.04;
+      pointer-events:none;user-select:none;transform:rotate(-10deg);}
+
+    /* ── CHAPTER 2 WIN SCREEN ── */
+    #win2{background:radial-gradient(ellipse at center,#001a10 0%,#000 100%);}
+    #win2 h1{color:#4ade80;text-shadow:0 0 36px #16a34a;}
+
+    /* Chapter label in HUD */
+    #chapter-label{position:absolute;top:24px;left:24px;
+      background:rgba(0,0,0,0.7);padding:7px 16px;border-radius:10px;
+      font-size:12px;color:#888;letter-spacing:2px;text-transform:uppercase;
+      border:1px solid rgba(255,255,255,0.08);}
   </style>
 </head>
 <body>
 
-<!-- ─── INTRO SCREEN ─── -->
-<div id="intro">
+<!-- ─── MAIN MENU ─── -->
+<div id="main-menu">
+  <div class="mm-bg-huggy">&#128520;</div>
+  <div class="mm-logo">PLAYTIME FACTORY</div>
+  <div class="mm-sub">Moonflower Studios</div>
+  <div class="mm-chapters">
+    <!-- Chapter 1 -->
+    <div class="ch-card ch-card-1">
+      <div class="ch-badge ch-badge-done">CHAPTER 1</div>
+      <div class="ch-num">Chapter 1</div>
+      <div class="ch-title">&#128232; Find the Flower</div>
+      <div class="ch-desc">Return to the abandoned factory.<br>Restore power &middot; Collect the toy<br>Escape before Huggy Wuggy catches you.</div>
+      <button class="ch-btn" id="play-ch1">&#9654;&nbsp; Play Chapter 1</button>
+    </div>
+    <!-- Chapter 2 -->
+    <div class="ch-card ch-card-2">
+      <div class="ch-badge ch-badge-new">NEW</div>
+      <div class="ch-num">Chapter 2</div>
+      <div class="ch-title">&#129517; Fly in a Web</div>
+      <div class="ch-desc">Descend into the Underground Lab.<br>Find the Game Station key &middot; Solve the puzzle<br>Survive Mommy Long Legs.</div>
+      <button class="ch-btn" id="play-ch2">&#9654;&nbsp; Play Chapter 2</button>
+    </div>
+  </div>
+  <div class="mm-footer">&#9644; Use W A S D to move &nbsp;&middot;&nbsp; Mouse to look &nbsp;&middot;&nbsp; E to interact &nbsp;&middot;&nbsp; F for flashlight &#9644;</div>
+</div>
+
+<!-- ─── CHAPTER 1 INTRO ─── -->
+<div id="intro" style="display:none;">
+  <div class="sub">Chapter 1</div>
   <h1>PLAYTIME FACTORY</h1>
-  <h2>Chapter 1 — Find the Flower</h2>
-  <p>You are a former employee returning to the abandoned factory.<br>
-     Find the VHS tape &middot; Restore power &middot; Collect the toy &middot; Escape alive.</p>
+  <h2>Find the Flower</h2>
+  <p>You are a former employee returning to the abandoned Playtime Co. factory.<br>
+     Recover the VHS tape &middot; Restore power &middot; Collect the toy &middot; Escape alive.<br>
+     <em style="color:#555;font-size:12px;">Something is still alive inside&hellip;</em></p>
   <div class="ctrl">
-    <span>W A S D</span> — Move &nbsp;&nbsp; <span>Mouse</span> — Look<br>
-    <span>E</span> — Interact &nbsp;&nbsp; <span>Shift</span> — Sprint<br>
-    <span>Esc</span> — Pause &nbsp;&nbsp; <span>Click canvas</span> — Lock mouse
+    <span>W A S D</span> &mdash; Move &nbsp;&nbsp;&nbsp; <span>Mouse</span> &mdash; Look<br>
+    <span>E</span> &mdash; Interact &nbsp;&nbsp;&nbsp; <span>Shift</span> &mdash; Sprint<br>
+    <span>F</span> &mdash; Flashlight &nbsp;&nbsp;&nbsp; <span>Esc</span> &mdash; Pause<br>
+    <div class="hint">Click the game area to capture the mouse cursor</div>
   </div>
   <button id="start-btn">&#9654;&nbsp; ENTER FACTORY</button>
 </div>
 
+<!-- ─── CHAPTER 2 INTRO ─── -->
+<div id="intro2" style="display:none;position:fixed;inset:0;z-index:200;
+  background:radial-gradient(ellipse at 50% 40%,#001510 0%,#000 100%);
+  flex-direction:column;align-items:center;justify-content:center;
+  color:#fff;text-align:center;padding:20px;">
+  <div style="font-size:13px;color:#15803d;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;">Chapter 2</div>
+  <h1 style="font-size:52px;font-weight:900;color:#4ade80;letter-spacing:4px;margin-bottom:6px;
+    text-shadow:0 0 40px #16a34a,0 0 80px #15803d;">FLY IN A WEB</h1>
+  <h2 style="font-size:18px;color:#86efac;margin-bottom:10px;">Underground Lab &mdash; Game Station</h2>
+  <p style="color:#666;font-size:13px;max-width:520px;line-height:1.9;margin-bottom:22px;">
+    The elevator descends into darkness. Below the factory lies the Playtime Co. Underground Lab.<br>
+    Find the <strong style="color:#4ade80">Game Station key</strong>, activate the <strong style="color:#4ade80">terminals</strong>, and escape the spider pit.<br>
+    <em style="color:#444;font-size:12px;">She plays games. She always wins&hellip; unless you cheat.</em>
+  </p>
+  <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);
+    border-radius:14px;padding:16px 28px;font-size:13px;color:#bbb;text-align:left;
+    margin-bottom:28px;line-height:2.2;min-width:320px;">
+    <span style="color:#4ade80;font-weight:bold;">W A S D</span> &mdash; Move &nbsp;&nbsp;&nbsp;
+    <span style="color:#4ade80;font-weight:bold;">Mouse</span> &mdash; Look<br>
+    <span style="color:#4ade80;font-weight:bold;">E</span> &mdash; Interact &nbsp;&nbsp;&nbsp;
+    <span style="color:#4ade80;font-weight:bold;">Shift</span> &mdash; Sprint<br>
+    <span style="color:#4ade80;font-weight:bold;">F</span> &mdash; Flashlight &nbsp;&nbsp;&nbsp;
+    <span style="color:#4ade80;font-weight:bold;">Esc</span> &mdash; Pause<br>
+    <div style="font-size:11px;color:#444;margin-top:6px;">Click the game area to capture the mouse cursor</div>
+  </div>
+  <button id="start-btn2" style="padding:14px 52px;font-size:20px;font-weight:bold;letter-spacing:2px;
+    background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;border:none;
+    border-radius:50px;cursor:pointer;box-shadow:0 0 32px rgba(34,197,94,0.55);
+    transition:transform .15s,box-shadow .15s;"
+    onmouseover="this.style.transform='scale(1.07)';this.style.boxShadow='0 0 55px rgba(34,197,94,0.85)'"
+    onmouseout="this.style.transform='';this.style.boxShadow='0 0 32px rgba(34,197,94,0.55)'">
+    &#9654;&nbsp; DESCEND INTO THE LAB
+  </button>
+</div>
+
 <canvas id="c"></canvas>
 <div id="fog"></div>
+<div id="fear-vignette"></div>
 
 <!-- ─── HUD ─── -->
 <div id="hud">
+  <div id="chapter-label">&#128202; Chapter 1</div>
   <div id="crosshair"></div>
+  <div id="step-pulse"></div>
   <div id="interact-hint"></div>
   <div id="mouse-hint">Click game to lock mouse &middot; or hold LMB to look</div>
+  <div id="huggy-alert">&#9888; DANGER CLOSE</div>
   <div id="objective">
     <div class="ot">&#128203; Objective</div>
     <span id="obj-text"></span>
@@ -144,17 +327,39 @@
       <span id="obj-dist"></span>
     </div>
   </div>
-  <div id="stamina-wrap"><div id="stamina-bar"></div></div>
+  <div id="stamina-wrap">
+    <div id="stamina-bar"></div>
+    <div id="stamina-label">STAMINA</div>
+  </div>
+  <div id="fear-wrap">
+    <div id="fear-bar"></div>
+    <div id="fear-label">FEAR</div>
+  </div>
   <div id="flashlight-hint">&#128294; [F] Flashlight: OFF</div>
   <div id="inv">
     <div class="slot"><span>&#129309;</span><small>Left</small></div>
-    <div class="slot hi"><span id="slot-r">Empty</span><small>Right</small></div>
+    <div class="slot hi" id="slot-wrap"><span id="slot-r">Empty</span><small>Right Hand</small></div>
   </div>
 </div>
 
 <div id="msg"><h2 id="msg-t"></h2><p id="msg-b"></p></div>
-<div id="dead"><h1>&#128128; CAUGHT</h1><p>Huggy Wuggy caught you&hellip;</p><button onclick="location.reload()">Try Again</button></div>
-<div id="win"><h1>&#127800; ESCAPED!</h1><p>You made it out of the factory.<br>Chapter 1 Complete!</p><button onclick="location.reload()">Play Again</button></div>
+<div id="dead">
+  <h1>&#128128; CAUGHT</h1>
+  <p>Huggy Wuggy dragged you into the darkness&hellip;<br>No one heard you scream.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button onclick="location.reload()">&#8635;&nbsp; Try Again</button>
+    <button onclick="showMainMenu()" style="background:#333;color:#ccc;">&#127968;&nbsp; Main Menu</button>
+  </div>
+</div>
+<div id="win">
+  <h1>&#127800; ESCAPED!</h1>
+  <p>You made it out of the Playtime Co. factory.<br>
+     The Flower toy is safe. For now.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button onclick="location.reload()">&#9654;&nbsp; Play Again</button>
+    <button onclick="showMainMenu()" style="background:#333;color:#ccc;">&#127968;&nbsp; Main Menu</button>
+  </div>
+</div>
 
 <!-- JUMPSCARE OVERLAY -->
 <div id="js-flash"></div>
@@ -162,11 +367,46 @@
   <div id="jumpscare-face">&#128520;</div>
 </div>
 
+<!-- CHAPTER 2 DEATH SCREEN -->
+<div id="dead2" style="position:fixed;inset:0;z-index:300;display:none;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;color:#fff;
+  background:rgba(0,80,20,0.96);">
+  <h1 style="font-size:64px;text-shadow:0 0 40px #00ff44;letter-spacing:2px;">&#129517; TANGLED</h1>
+  <p style="font-size:16px;color:#ddd;margin:14px 0 26px;max-width:420px;line-height:1.7;">
+    Mommy Long Legs wrapped you in her web&hellip;<br>You were her favorite toy.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button onclick="location.reload()" style="padding:12px 36px;font-size:17px;font-weight:bold;
+      background:#fff;color:#111;border:none;border-radius:10px;cursor:pointer;">&#8635;&nbsp; Try Again</button>
+    <button onclick="showMainMenu()" style="padding:12px 36px;font-size:17px;font-weight:bold;
+      background:#333;color:#ccc;border:none;border-radius:10px;cursor:pointer;">&#127968;&nbsp; Main Menu</button>
+  </div>
+</div>
+
+<!-- CHAPTER 2 WIN SCREEN -->
+<div id="win2" style="position:fixed;inset:0;z-index:300;display:none;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;color:#fff;
+  background:radial-gradient(ellipse at center,#001a10 0%,#000 100%);">
+  <h1 style="font-size:54px;color:#4ade80;text-shadow:0 0 36px #16a34a;letter-spacing:2px;">&#127381; ESCAPED THE LAB!</h1>
+  <p style="font-size:16px;color:#ddd;margin:14px 0 26px;max-width:420px;line-height:1.7;">
+    You outsmarted Mommy Long Legs and escaped the underground.<br>
+    The Game Station key is safe. The factory&#8217;s secrets are yours.</p>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button onclick="location.reload()" style="padding:12px 36px;font-size:17px;font-weight:bold;
+      background:#fff;color:#111;border:none;border-radius:10px;cursor:pointer;">&#9654;&nbsp; Play Again</button>
+    <button onclick="showMainMenu()" style="padding:12px 36px;font-size:17px;font-weight:bold;
+      background:#333;color:#ccc;border:none;border-radius:10px;cursor:pointer;">&#127968;&nbsp; Main Menu</button>
+  </div>
+</div>
+
 <!-- PAUSE OVERLAY -->
 <div id="pause">
   <h1>&#9646;&#9646; PAUSED</h1>
-  <p>Press <strong>Esc</strong> or click Resume to continue</p>
-  <button id="resume-btn">&#9654;&nbsp; Resume</button>
+  <p>The factory waits for your return&hellip;</p>
+  <div>
+    <button class="pbtn" id="resume-btn">&#9654;&nbsp; Resume</button>
+    <button class="pbtn ghost" onclick="location.reload()">&#8635;&nbsp; Restart</button>
+    <button class="pbtn ghost" onclick="showMainMenu()">&#127968;&nbsp; Main Menu</button>
+  </div>
 </div>
 
 <script type="importmap">
@@ -176,34 +416,145 @@
   }
 }
 </script>
+<script>
+// Global accessible main-menu toggle (called from onclick attributes)
+function showMainMenu(){
+  // Hide all overlays
+  ['dead','win','dead2','win2','pause'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.style.display = 'none';
+  });
+  // Reload to reset state cleanly
+  location.reload();
+}
+</script>
 <script type="module">
 import * as THREE from 'three';
 (function(){
 'use strict';
 
+/* ══════════ CHAPTER SELECTION ══════════ */
+var currentChapter = 1; // set when player clicks chapter button
+
 /* ══════════ RENDERER ══════════ */
 var canvas   = document.getElementById('c');
 var renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:false});
-renderer.setPixelRatio(1); // always 1 — no retina overdraw
+renderer.setPixelRatio(1);
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = false; // shadows disabled — massive perf win
+renderer.shadowMap.enabled = false;
 renderer.toneMapping       = THREE.ReinhardToneMapping;
-renderer.toneMappingExposure = 0.9;
+renderer.toneMappingExposure = 0.85;
 
 /* ══════════ SCENE / CAMERA ══════════ */
 var scene = new THREE.Scene();
-scene.background = new THREE.Color(0x080008);
-scene.fog = new THREE.FogExp2(0x080008, 0.028);
+scene.background = new THREE.Color(0x060008);
+scene.fog = new THREE.FogExp2(0x060008, 0.025);
 
-var camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 200);
-camera.position.set(0, 1.7, 5.5); // lobby entrance, south end, facing north toward desk
+var camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 180);
+camera.position.set(0, 1.7, 2);
 
 var clock = new THREE.Clock();
+
+/* ══════════ AUDIO CONTEXT ══════════ */
+var audioCtx = null;
+function getAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+/* ── Ambient drone ── */
+var droneGain = null;
+function startAmbient(){
+  try{
+    var ctx = getAudio();
+    droneGain = ctx.createGain();
+    droneGain.gain.value = 0;
+    droneGain.connect(ctx.destination);
+
+    // Sub bass rumble
+    var osc1 = ctx.createOscillator();
+    osc1.type = 'sine';
+    osc1.frequency.value = 42;
+    osc1.connect(droneGain);
+    osc1.start();
+
+    // Mid drone
+    var osc2 = ctx.createOscillator();
+    osc2.type = 'sawtooth';
+    osc2.frequency.value = 85;
+    var g2 = ctx.createGain(); g2.gain.value = 0.04;
+    osc2.connect(g2); g2.connect(droneGain);
+    osc2.start();
+
+    // High tension
+    var osc3 = ctx.createOscillator();
+    osc3.type = 'square';
+    osc3.frequency.value = 210;
+    var g3 = ctx.createGain(); g3.gain.value = 0.012;
+    osc3.connect(g3); g3.connect(droneGain);
+    osc3.start();
+
+    droneGain.gain.setTargetAtTime(0.18, ctx.currentTime, 3);
+  }catch(e){}
+}
+
+/* ── Footstep clicks ── */
+var lastStep = 0;
+function playStep(sprinting){
+  try{
+    var ctx = getAudio();
+    var now = ctx.currentTime;
+    var interval = sprinting ? 0.28 : 0.48;
+    if(now - lastStep < interval) return;
+    lastStep = now;
+
+    var buf = ctx.createBuffer(1, ctx.sampleRate * 0.06, ctx.sampleRate);
+    var d   = buf.getChannelData(0);
+    for(var i = 0; i < d.length; i++) d[i] = (Math.random()*2-1) * Math.exp(-i / (ctx.sampleRate*0.015));
+    var src = ctx.createBufferSource();
+    src.buffer = buf;
+    var g = ctx.createGain(); g.gain.value = sprinting ? 0.22 : 0.14;
+    src.connect(g); g.connect(ctx.destination);
+    src.start();
+  }catch(e){}
+}
+
+/* ── Heartbeat ── */
+var heartbeatActive = false;
+var heartbeatTimeout = null;
+function playHeartbeat(fear){
+  if(!heartbeatActive || fear < 0.4) return;
+  try{
+    var ctx = getAudio();
+    var bpm = 60 + fear * 90;
+    var interval = (60/bpm) * 1000;
+    function beat(){
+      if(!heartbeatActive) return;
+      try{
+        var ctx2 = getAudio();
+        var buf = ctx2.createBuffer(1, ctx2.sampleRate * 0.12, ctx2.sampleRate);
+        var d = buf.getChannelData(0);
+        for(var i = 0; i < d.length; i++)
+          d[i] = Math.sin(i/(ctx2.sampleRate*0.01)*Math.PI) * Math.exp(-i/(ctx2.sampleRate*0.05)) * 0.6;
+        var src = ctx2.createBufferSource(); src.buffer = buf;
+        var g = ctx2.createGain(); g.gain.value = 0.5 + fear * 0.4;
+        src.connect(g); g.connect(ctx2.destination); src.start();
+      }catch(e){}
+      heartbeatTimeout = setTimeout(beat, interval);
+    }
+    beat();
+  }catch(e){}
+}
+function stopHeartbeat(){
+  heartbeatActive = false;
+  if(heartbeatTimeout){ clearTimeout(heartbeatTimeout); heartbeatTimeout = null; }
+}
 
 /* ══════════ STATE ══════════ */
 var started = false, paused = false, dead = false, won = false;
 var keys    = {};
-var step    = 0; // 0=find vhs  1=power  2=flower  3=escape
+var step    = 0;
+var fear    = 0; // 0–1 fear level drives audio, vignette, etc.
 
 /* ══════════ KEYBOARD ══════════ */
 var pauseEl = document.getElementById('pause');
@@ -211,7 +562,7 @@ document.getElementById('resume-btn').addEventListener('click', function(){
   paused = false;
   pauseEl.style.display = 'none';
   canvas.requestPointerLock();
-  clock.getDelta(); // drain accumulated delta so no teleport-jump on resume
+  clock.getDelta();
 });
 
 document.addEventListener('keydown', function(e){
@@ -224,7 +575,7 @@ document.addEventListener('keydown', function(e){
     } else {
       pauseEl.style.display = 'none';
       canvas.requestPointerLock();
-      clock.getDelta(); // drain accumulated delta
+      clock.getDelta();
     }
   }
   if(e.code === 'KeyF' && started && !dead && !won){
@@ -233,7 +584,10 @@ document.addEventListener('keydown', function(e){
     document.getElementById('flashlight-hint').textContent =
       '\uD83D\uDD26 [F] Flashlight: ' + (flashlightOn ? 'ON' : 'OFF');
   }
-  if(e.code === 'KeyE') tryInteract();
+  if(e.code === 'KeyE'){
+    if(currentChapter === 1) tryInteract();
+    else if(currentChapter === 2) tryInteractCh2();
+  }
 });
 document.addEventListener('keyup', function(e){ keys[e.code] = false; });
 
@@ -386,69 +740,116 @@ function buildCorridor(cx, cz, cw, cd, ch){
 }
 
 // Door width used for all openings
-var DW = 4; // corridor width = 4 so door opening = 4
+var DW = 5; // wider doorways to match bigger corridors
 
-// Rooms with openings matching corridor connections
-//  Lobby (0,0,18×16): E→hallway1, S→hallway2 south branch
-buildRoom(0,    0,   18, 16, 5, [
-  {side:'E', offset:0,   width:DW},   // → hallway 1
-  {side:'S', offset:2,   width:DW},   // → south hallway 2
+/* ══════════════════════════════════════════════
+   MAP LAYOUT  (all units = world metres)
+
+   Lobby          centre  ( 0 , 0)   26×22
+   Hallway 1      centre  (30 , 0)   16×14
+   Power Room     centre  (48 , 5)   14×24
+   Break Room     centre  (48,-20)   14×18   NEW
+   Hallway 2      centre  (30,-20)   16×10
+   Toy Room       centre  ( 0,-32)   26×16
+   Vent Section   centre  (-28,-18)  14×28
+   Exit Hall      centre  (-28, 10)  14×14
+   Storage Room   centre  (-28,-46)  16×16   NEW
+   Maintenance    centre  (14,-46)   20×14   NEW
+══════════════════════════════════════════════ */
+
+//  Lobby  (E→hallway1, S→south corridor, W→exit hall corridor)
+buildRoom(0,    0,   26, 22, 5, [
+  {side:'E', offset:0,   width:DW},
+  {side:'S', offset:2,   width:DW},
+  {side:'W', offset:3,   width:DW},
 ]);
-//  Hallway1 (22,0,12×10): W→lobby, E→power room bend
-buildRoom(22,   0,   12, 10, 5, [
+//  Hallway1  (W→lobby, E→power room, S→hallway2)
+buildRoom(30,   0,   16, 14, 5, [
   {side:'W', offset:0,   width:DW},
   {side:'E', offset:0,   width:DW},
-  {side:'S', offset:0,   width:DW},   // south toward hallway2
+  {side:'S', offset:0,   width:DW},
 ]);
-//  Power room (36,4,10×18): W→corridor bend
-buildRoom(36,   4,   10, 18, 5, [
-  {side:'W', offset:-2,  width:DW},
+//  Power room  (W→corridor, N→break room gap)
+buildRoom(48,   5,   14, 24, 5, [
+  {side:'W', offset:-3,  width:DW},
   {side:'N', offset:0,   width:DW},
+  {side:'S', offset:0,   width:DW},
 ]);
-//  Hallway2 (22,-15,12×8): N→hallway1, W→toy room corridor
-buildRoom(22, -15,   12,  8, 5, [
+//  Break Room  NEW  (N→power room, W→hallway2 corridor)
+buildRoom(48, -20,   14, 18, 5, [
   {side:'N', offset:0,   width:DW},
   {side:'W', offset:0,   width:DW},
 ]);
-//  Toy room (0,-23,18×12): E→hallway2, W→vent
-buildRoom(0,  -23,   18, 12, 5, [
+//  Hallway2  (N→hallway1, W→toy room corridor, E→break room)
+buildRoom(30, -20,   16, 10, 5, [
+  {side:'N', offset:0,   width:DW},
+  {side:'W', offset:0,   width:DW},
+  {side:'E', offset:0,   width:DW},
+]);
+//  Toy room  (E→hallway2, W→vent, S→maintenance corridor)
+buildRoom(0,  -32,   26, 16, 5, [
   {side:'E', offset:4,   width:DW},
   {side:'W', offset:0,   width:DW},
+  {side:'S', offset:0,   width:DW},
 ]);
-//  Vent section (-20,-13,10×20): E→toy room, N→exit hall
-buildRoom(-20, -13,  10, 20, 5, [
-  {side:'E', offset:-5,  width:DW},
+//  Vent section  (E→toy room, N→exit hall, S→storage room)
+buildRoom(-28, -18,  14, 28, 5, [
+  {side:'E', offset:-6,  width:DW},
   {side:'N', offset:0,   width:DW},
+  {side:'S', offset:0,   width:DW},
 ]);
-//  Exit hall (-20,7,10×10): S→vent section, W→exit door
-buildRoom(-20,   7,  10, 10, 5, [
+//  Exit hall  (S→vent section, W→exit door)
+buildRoom(-28,  10,  14, 14, 5, [
   {side:'S', offset:0,   width:DW},
   {side:'W', offset:0,   width:DW},
 ]);
+//  Storage Room  NEW  (N→vent section, E→maintenance)
+buildRoom(-28, -46,  16, 16, 5, [
+  {side:'N', offset:0,   width:DW},
+  {side:'E', offset:0,   width:DW},
+]);
+//  Maintenance Corridor  NEW  (W→storage, N→toy room south)
+buildRoom(14,  -46,  20, 14, 5, [
+  {side:'W', offset:0,   width:DW},
+  {side:'N', offset:0,   width:DW},
+]);
 
 /* ══════════ CORRIDORS ══════════ */
-// Lobby E → Hallway1 W  (Z=0, X: 9→16)
+// Lobby E → Hallway1 W
 buildCorridor(12.5, 0,   5, 4, 5);
-// Hallway1 E → PowerRoom bend  (Z=0, X: 28→34)
+// Hallway1 E → PowerRoom W bend
 buildCorridor(31,   0,   6, 4, 5);
-// Bend corner (X=34, Z: 0→4)
+// Bend corner
 buildCorridor(34,   2,   4, 4, 5);
-// Lobby S → Hallway2 N  (X=2, Z: -8→-11)
+// Lobby S → Hallway2 N  (south corridor)
 buildCorridor(2,   -9.5, 4, 5, 5);
-// Hallway2 S → ToyRoom N  (Z=-19, X: 11→16)
+// Hallway2 S → ToyRoom N
 buildCorridor(13.5,-19,  5, 4, 5);
-// Hallway2 W → ToyRoom E  (X=11, Z: -15→-19)
+// Hallway2 W → ToyRoom E
 buildCorridor(11,  -17,  4, 4, 5);
-// ToyRoom W → VentSection E  (Z=-23 or Z=-18, X: -5→-15)
+// Hallway2 E → Break Room W
+buildCorridor(39,  -20,  6, 4, 5);
+// ToyRoom W → VentSection E
 buildCorridor(-8,  -18,  4, 6, 5);
-// VentSection N → ExitHall S  (X=-20, Z: -3→2)
+// VentSection N → ExitHall S
 buildCorridor(-20,  -0.5, 4, 5, 5);
+// VentSection S → Storage Room N
+buildCorridor(-20, -35,  4, 10, 5);
+// Storage E → Maintenance W
+buildCorridor(-3,  -46,  22, 4, 5);
+// Maintenance N → ToyRoom S
+buildCorridor(4,   -40,  4, 8, 5);
+// Lobby W → ExitHall E  (shortcut)
+buildCorridor(-14,   5,  4, 10, 5);
 
 /* ══════════ PROPS ══════════ */
-// Desk
+// Desk (lobby, near VHS)
 var desk = box(4, 1.1, 1.2, M.wood); desk.position.set(-2, 0.55, -3); scene.add(desk);
 aabb(-2, 0.55, -3, 4, 1.1, 1.2);
 var mon = box(1, 0.65, 0.08, mat(0x111111, 0.2, 0.8)); mon.position.set(-2, 1.32, -3.5); scene.add(mon);
+// Filing cabinet
+var fc = box(0.8, 1.4, 0.6, M.metal); fc.position.set(3.5, 0.7, -3); scene.add(fc);
+aabb(3.5, 0.7, -3, 0.8, 1.4, 0.6);
 
 // Pipes
 function pipe(x, y, z, len, axis){
@@ -461,6 +862,8 @@ function pipe(x, y, z, len, axis){
 pipe(-8, 3.5, -7.9, 14, 'x');  pipe(-8, 3.5, 7.9, 14, 'x');
 pipe(22, 3.5, 0,   10, 'z');   pipe(36, 3.5, -4,   8, 'z');
 pipe(0,  3.5, -23, 14, 'x');   pipe(-20, 3.5, -13, 18, 'z');
+// New pipes in maintenance and storage
+pipe(14, 3.5, -46, 18, 'x');   pipe(-28, 3.5, -46, 14, 'z');
 
 // Crates
 function crates(x, z){
@@ -470,6 +873,13 @@ function crates(x, z){
   }
 }
 crates(33, 2); crates(39, 2); crates(38, 10); crates(34, -4);
+// New crates in storage and maintenance
+crates(-32, -46); crates(-24, -50); crates(18, -46); crates(22, -42);
+// Break room furniture
+var table1 = box(2.4, 0.8, 1.0, M.wood); table1.position.set(46, 0.4, -20); scene.add(table1);
+aabb(46, 0.4, -20, 2.4, 0.8, 1.0);
+var chair1 = box(0.7, 0.8, 0.7, mat(0x332211, 0.9)); chair1.position.set(45, 0.4, -18.5); scene.add(chair1);
+var chair2 = box(0.7, 0.8, 0.7, mat(0x332211, 0.9)); chair2.position.set(47, 0.4, -18.5); scene.add(chair2);
 
 // Shelves
 [-6, 6].forEach(function(sx){
@@ -481,6 +891,13 @@ crates(33, 2); crates(39, 2); crates(38, 10); crates(34, -4);
     }
   });
 });
+// Storage room shelves
+[-26, -22].forEach(function(sx){
+  var sh2 = box(3, 0.08, 0.8, M.metal); sh2.position.set(sx, 2, -46); scene.add(sh2);
+  for(var i2 = 0; i2 < 4; i2++){
+    var b2 = box(0.5, 0.6, 0.5, mat(0x553322, 0.9)); b2.position.set(sx-0.75+i2*0.5, 2.3, -46); scene.add(b2);
+  }
+});
 
 // Posters
 function poster(x, y, z, ry){
@@ -491,6 +908,8 @@ function poster(x, y, z, ry){
   hd.position.set(x + Math.sin(ry)*0.04, y + 0.9, z - Math.cos(ry)*0.04); scene.add(hd);
 }
 poster(-7, 2.5, 7.85, 0); poster(7, 2.5, 7.85, 0); poster(-8.85, 2.5, 0, Math.PI/2);
+poster(48, 2.5, -8.15, 0); // power room poster
+poster(-34.85, 2.5, -18, Math.PI/2); // vent poster
 
 // Conveyors
 function conveyor(x, z){
@@ -500,16 +919,18 @@ function conveyor(x, z){
   }
 }
 conveyor(-1, -23); conveyor(-1, -19);
+// Maintenance conveyor
+conveyor(14, -46);
 
 // Blood stains
-[[-5,-3],[-11,-5],[22,-3],[14,-17],[-7,-21]].forEach(function(p){
+[[-5,-3],[-11,-5],[22,-3],[14,-17],[-7,-21],[-28,-46],[10,-46]].forEach(function(p){
   var g = new THREE.CircleGeometry(0.35 + Math.random()*0.3, 10);
   var s = new THREE.Mesh(g, mat(0x4a0000, 0.95));
   s.rotation.x = -Math.PI/2; s.position.set(p[0], 0.01, p[1]); scene.add(s);
 });
 
 // Scattered broken toys
-[[3,-4],[8,-2],[-5,-10],[12,-14],[-3,-27],[-18,-10]].forEach(function(p){
+[[3,-4],[8,-2],[-5,-10],[12,-14],[-3,-27],[-18,-10],[-25,-46],[20,-46]].forEach(function(p){
   var colors = [0xff6b6b, 0x6bff6b, 0x6b6bff, 0xffff6b];
   var t = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.3), mat(colors[Math.floor(Math.random()*4)], 0.7));
   t.position.set(p[0], 0.25, p[1]);
@@ -522,47 +943,74 @@ conveyor(-1, -23); conveyor(-1, -19);
 function sign(x, y, z, ry){
   var p = box(3, 0.75, 0.06, mat(0x220033, 0.8)); p.position.set(x, y, z); p.rotation.y = ry; scene.add(p);
 }
-sign(0, 4, 7.85, 0); sign(36, 3.8, -4.85, 0); sign(0, 3.8, -17.85, 0); sign(-24.85, 3.8, 7, Math.PI/2);
+sign(0, 4, 7.85, 0);
+sign(36, 3.8, -4.85, 0);
+sign(0, 3.8, -17.85, 0);
+sign(-24.85, 3.8, 7, Math.PI/2);
+sign(-24.85, 3.8, -46, Math.PI/2); // storage sign
+sign(14, 3.8, -39.15, 0);           // maintenance sign
+
+// Barricade in vent (decorative)
+var bar = box(3, 1.2, 0.2, mat(0x2a1a0a, 0.95)); bar.position.set(-22, 0.6, -12); scene.add(bar);
+aabb(-22, 0.6, -12, 3, 1.2, 0.2);
+var bar2 = box(0.2, 1.2, 3, mat(0x2a1a0a, 0.95)); bar2.position.set(-24, 0.6, -10); scene.add(bar2);
+aabb(-24, 0.6, -10, 0.2, 1.2, 3);
 
 /* ══════════ LIGHTING ══════════ */
-var ambient = new THREE.AmbientLight(0x3a2050, 5.0);       scene.add(ambient);
-var lobbyL  = new THREE.PointLight(0xffe0b0, 8, 35);
-lobbyL.position.set(0, 4.5, 0); scene.add(lobbyL);
-var fill1   = new THREE.PointLight(0xffd0a0, 3.0, 28);     fill1.position.set(5,  3.5,  4); scene.add(fill1);
-var fill2   = new THREE.PointLight(0xb0b0ff, 2.5, 26);     fill2.position.set(-6, 3.5, -1); scene.add(fill2);
-var powerL  = new THREE.PointLight(0x00ff88, 0.5, 25);     powerL.position.set(36, 4, 4);   scene.add(powerL);
-var toyL    = new THREE.PointLight(0x4488ff, 2.0, 26);     toyL.position.set(0, 4, -23);    scene.add(toyL);
-var exitL   = new THREE.PointLight(0x00ff44, 0,  14);      exitL.position.set(-25, 3, 7);   scene.add(exitL);
+var ambient = new THREE.AmbientLight(0x2a1540, 4.5);       scene.add(ambient);
 
-// Hallway / corridor lights so passages are visible (kept minimal for performance)
-[[12.5,4,0],[31,4,0],[2,4,-9.5],[11,4,-17],[-8,4,-18],[-20,4,-1]
+// Lobby — warm overhead
+var lobbyL  = new THREE.PointLight(0xffe0b0, 8, 38);
+lobbyL.position.set(0, 4.5, 0); scene.add(lobbyL);
+var fill1   = new THREE.PointLight(0xffd0a0, 3.0, 30);     fill1.position.set(6,  3.5,  4); scene.add(fill1);
+var fill2   = new THREE.PointLight(0xb0b0ff, 2.5, 28);     fill2.position.set(-7, 3.5, -1); scene.add(fill2);
+
+// Power room — green industrial
+var powerL  = new THREE.PointLight(0x00ff88, 0.5, 28);     powerL.position.set(48, 4, 0);   scene.add(powerL);
+
+// Toy room — cool blue
+var toyL    = new THREE.PointLight(0x4488ff, 2.2, 30);     toyL.position.set(0, 4, -32);    scene.add(toyL);
+
+// Exit hall — dim green
+var exitL   = new THREE.PointLight(0x00ff44, 0,  16);      exitL.position.set(-28, 3, 10);  scene.add(exitL);
+
+// Break room — warm white
+var breakL  = new THREE.PointLight(0xffcc88, 2.0, 22);     breakL.position.set(48, 4, -20); scene.add(breakL);
+
+// Storage room — very dim, eerie orange
+var storageL = new THREE.PointLight(0xff6622, 1.5, 22);    storageL.position.set(-28, 4, -46); scene.add(storageL);
+
+// Maintenance — flickery yellow
+var maintL  = new THREE.PointLight(0xffdd44, 1.8, 28);     maintL.position.set(14, 4, -46);  scene.add(maintL);
+var maintFlicker = 0; // used for flicker effect
+
+// Hallway / corridor lights (minimal for performance)
+var hallLights = [];
+[[12.5,4,0],[31,4,0],[2,4,-9.5],[11,4,-17],[-8,4,-18],[-20,4,-1],
+ [39,4,-20],[-20,4,-35],[14,4,-40],[-3,4,-46]
 ].forEach(function(p){
   var hl = new THREE.PointLight(0xffa060, 2.2, 22);
   hl.position.set(p[0], p[1], p[2]); scene.add(hl);
+  hallLights.push(hl);
 });
 
 var emergs = [];
-// Emergency lights in every room AND every corridor — red strobes after power on
+// Emergency lights in every room — red strobes after power on
 [
-  // Lobby
-  [0,4.5,0], [6,4.5,0], [-6,4.5,0], [0,4.5,-6], [0,4.5,6],
-  // Hallway1 & corridors toward power room
-  [22,4.5,0], [22,4.5,-4], [22,4.5,4],
-  [30,4.5,0], [34,4.5,2],
-  // Power room
-  [36,4.5,4], [36,4.5,-4], [36,4.5,10], [36,4.5,-8],
-  // South corridors
-  [2,4.5,-9.5], [13.5,4.5,-19], [11,4.5,-17],
-  // Hallway2
-  [22,4.5,-15],
-  // Toy room
-  [0,4.5,-23], [-6,4.5,-23], [6,4.5,-23],
-  // Vent section & exit corridor
-  [-8,4.5,-18], [-20,4.5,-13], [-20,4.5,-5], [-20,4.5,-0.5],
-  // Exit hall
-  [-20,4.5,7], [-20,4.5,11]
+  [0,4.5,0],[6,4.5,0],[-6,4.5,0],[0,4.5,-6],[0,4.5,6],
+  [22,4.5,0],[22,4.5,-4],[22,4.5,4],
+  [30,4.5,0],[34,4.5,2],
+  [48,4.5,4],[48,4.5,-4],[48,4.5,10],[48,4.5,-8],
+  [48,4.5,-20],[48,4.5,-26],
+  [2,4.5,-9.5],[13.5,4.5,-19],[11,4.5,-17],
+  [22,4.5,-20],[39,4.5,-20],
+  [0,4.5,-32],[-6,4.5,-32],[6,4.5,-32],
+  [-8,4.5,-18],[-20,4.5,-13],[-20,4.5,-5],[-20,4.5,-0.5],
+  [-20,4.5,7],[-20,4.5,11],
+  [-20,4.5,-35],[-28,4.5,-46],[-20,4.5,-46],
+  [14,4.5,-46],[20,4.5,-46],[14,4.5,-40]
 ].forEach(function(p){
-  var el = new THREE.PointLight(0xff1100, 0, 14);
+  var el = new THREE.PointLight(0xff1100, 0, 16);
   el.position.set(p[0],p[1],p[2]); scene.add(el); emergs.push(el);
 });
 
@@ -600,10 +1048,10 @@ for(var gr = 0; gr < 3; gr++) for(var gc = 0; gc < 4; gc++){
   var btn = box(0.2, 0.2, 0.05, mat(gr < 1 ? 0xff0000 : 0x00ff00, 0.5, 0.3));
   btn.position.set(-0.4 + gc*0.28, 0.4 - gr*0.28, 0.79); genG.add(btn);
 }
-genG.position.set(36, 1, 8); scene.add(genG);
-aabb(36, 1, 8, 2, 2, 1.5);
-var genGlow = new THREE.PointLight(0x00ff88, 2.5, 8);
-genGlow.position.set(36, 3, 8); scene.add(genGlow);
+genG.position.set(48, 1, 5); scene.add(genG);
+aabb(48, 1, 5, 2, 2, 1.5);
+var genGlow = new THREE.PointLight(0x00ff88, 2.5, 10);
+genGlow.position.set(48, 3, 5); scene.add(genGlow);
 
 /* ══════════ FLOWER TOY ══════════ */
 var flwG = new THREE.Group();
@@ -619,22 +1067,21 @@ for(var fi = 0; fi < 8; fi++){
 var glass = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.52, 16),
   new THREE.MeshStandardMaterial({color:0xaaddff, transparent:true, opacity:0.22, roughness:0.1, metalness:0.3}));
 flwG.add(glass);
-flwG.position.set(2, 1, -23); scene.add(flwG);
-var ped = box(0.7, 0.9, 0.7, mat(0x222222, 0.4, 0.6)); ped.position.set(2, 0.45, -23); scene.add(ped);
-var flwGlow = new THREE.PointLight(0xff88ff, 2.5, 6);
-flwGlow.position.set(2, 2.5, -23); scene.add(flwGlow);
+flwG.position.set(2, 1, -32); scene.add(flwG);
+var ped = box(0.7, 0.9, 0.7, mat(0x222222, 0.4, 0.6)); ped.position.set(2, 0.45, -32); scene.add(ped);
+var flwGlow = new THREE.PointLight(0xff88ff, 2.5, 7);
+flwGlow.position.set(2, 2.5, -32); scene.add(flwGlow);
 
 /* ══════════ EXIT DOOR ══════════ */
-// Placed just outside the Exit Hall's West wall (x=-25) at z=7
+// West wall of Exit Hall at x = -28 - 7 = -35, z=10
 var exitG = new THREE.Group();
 exitG.add(box(2.2, 3.8, 0.3, M.metal));
 var dp2 = box(1.9, 3.5, 0.14, mat(0x0a3a0a, 0.7)); dp2.position.z = 0.1; exitG.add(dp2);
 var esign = box(1.2, 0.35, 0.08, mat(0x00ff44, 0.5, 0, 0x00ff44, 0.8));
 esign.position.set(0, 2.1, 0.2); exitG.add(esign);
-exitG.position.set(-25.3, 1.9, 7); exitG.rotation.y = Math.PI/2; scene.add(exitG);
-// Pulsing green beacon above the exit door (always on so player can find it in step 3)
-var exitBeacon = new THREE.PointLight(0x00ff44, 0, 8);
-exitBeacon.position.set(-24.5, 4, 7); scene.add(exitBeacon);
+exitG.position.set(-35.3, 1.9, 10); exitG.rotation.y = Math.PI/2; scene.add(exitG);
+var exitBeacon = new THREE.PointLight(0x00ff44, 0, 10);
+exitBeacon.position.set(-34.5, 4, 10); scene.add(exitBeacon);
 
 /* ══════════ HUGGY WUGGY ══════════ */
 var hugG = new THREE.Group();
@@ -674,11 +1121,12 @@ for(var ht = -2; ht <= 2; ht++){
 });
 var hugNose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), mat(0xff5555, 0.5));
 hugNose.position.set(0, 2.72, 0.54); hugG.add(hugNose);
-var hugGlow = new THREE.PointLight(0x4488ff, 0, 7);
+var hugGlow = new THREE.PointLight(0x4488ff, 0, 8);
 hugGlow.position.set(0, 2, 0); hugG.add(hugGlow);
-// Huggy starts as a visible statue in the lobby (pose frozen, no glow, no movement)
+
+// Huggy starts as a statue in the lobby
 hugG.position.set(5, 0, 6);
-hugG.rotation.y = Math.PI; // face toward lobby entrance
+hugG.rotation.y = Math.PI;
 hugG.visible = true;
 scene.add(hugG);
 
@@ -722,10 +1170,10 @@ var msgTimer = null;
 
 /* ── Objective targets per step ── */
 var OBJ_POS = [
-  {x:-1.5,  z:-3.3 },   // step 0 – VHS tape
-  {x:36,    z:8    },   // step 1 – generator
-  {x:2,     z:-23  },   // step 2 – flower
-  {x:-25.3, z:7    }    // step 3 – exit door
+  {x:-1.5,  z:-3.3 },   // step 0 – VHS tape (lobby desk)
+  {x:48,    z:5    },   // step 1 – generator (power room)
+  {x:2,     z:-32  },   // step 2 – flower (toy room)
+  {x:-28.3, z:10   }    // step 3 – exit door (exit hall)
 ];
 
 function showMsg(t, b, dur){
@@ -770,10 +1218,10 @@ function dist2D(ax, az, bx, bz){
 
 function nearbyObject(){
   var px = camera.position.x, pz = camera.position.z;
-  if(!inv.vhs    && step === 0 && dist2D(px,pz,-1.5,-3.3)    < REACH*REACH) return 'vhs';
-  if(inv.vhs     && step === 1 && dist2D(px,pz,36,8)          < REACH*REACH) return 'gen';
-  if(inv.power   && step === 2 && dist2D(px,pz,2,-23)         < REACH*REACH) return 'flower';
-  if(inv.flower  && step === 3 && dist2D(px,pz,-25.3,7)      < 4.5*4.5) return 'exit';
+  if(!inv.vhs    && step === 0 && dist2D(px,pz,-1.5,-3.3)   < REACH*REACH) return 'vhs';
+  if(inv.vhs     && step === 1 && dist2D(px,pz,48,5)         < REACH*REACH) return 'gen';
+  if(inv.power   && step === 2 && dist2D(px,pz,2,-32)        < REACH*REACH) return 'flower';
+  if(inv.flower  && step === 3 && dist2D(px,pz,-28.3,10)    < 5*5)         return 'exit';
   return null;
 }
 
@@ -786,34 +1234,45 @@ function tryInteract(){
     vhsG.visible = false;
     vhsGlow.visible = false;
     slotR.textContent = 'VHS Tape';
+    var slotWrap = document.getElementById('slot-wrap');
+    if(slotWrap){ slotWrap.classList.add('filled'); }
     step = 1;
-    showMsg('VHS Tape Found', 'Head to the Power Room to restore electricity.', 4000);
+    showMsg('VHS Tape Found', 'Head to the Power Room (East) to restore electricity.', 4500);
     setObjective(objectives[1]);
-    // Huggy stays a statue — does NOT wake yet
   }
   else if(obj === 'gen'){
     inv.power = true;
     step = 2;
-    powerL.intensity = 4; powerL.distance = 45;
-    genGlow.intensity = 6;
+    powerL.intensity = 5; powerL.distance = 50;
+    genGlow.intensity = 7;
+    breakL.intensity = 3.5;
+    maintL.intensity = 3.0;
+    storageL.intensity = 2.5;
     emergs.forEach(function(el){ el.intensity = 1.5; });
-    showMsg('Power Restored!', 'Emergency lights activated. Get the Flower toy!', 4000);
+    showMsg('Power Restored!', 'Emergency lights are active. The Flower toy is in the Toy Room (South-West).', 4500);
     setObjective(objectives[2]);
-    // Huggy still a statue — does NOT wake yet
   }
   else if(obj === 'flower'){
     inv.flower = true;
     flwG.visible = false;
     flwGlow.visible = false;
     slotR.textContent = 'Pink Flower';
+    var slotWrap = document.getElementById('slot-wrap');
+    if(slotWrap){ slotWrap.classList.add('filled'); slotWrap.classList.remove('hi'); }
     step = 3;
     exitL.intensity = 3;
-    // NOW Huggy wakes — teleport to far corner then chase
+    // NOW Huggy wakes — teleports to far corner of factory then starts hunting
     huggyAwake = true;
     hugGlow.intensity = 0.5;
-    hugG.position.set(36, 0, 10); // power room far corner — far from player
-    hugG.scale.set(1, 1, 1); // reset statue breathe scale
-    showMsg('🌸 Flower Collected!', '⚠ Huggy is AWAKE! Run to the Exit Hall!', 4500);
+    hugG.position.set(48, 0, -20); // break room — far from toy room
+    hugG.scale.set(1, 1, 1);
+    huggyState = 'chase';
+    huggyAlert = 0.8;
+    huggyWpIdx = 0;
+    // Start heartbeat
+    heartbeatActive = true;
+    playHeartbeat(0.5);
+    showMsg('\uD83C\uDF38 Flower Collected!', '\u26A0 HUGGY IS AWAKE! Run to the Exit Hall! (North-West)', 4500);
     setObjective(objectives[3]);
   }
   else if(obj === 'exit'){
@@ -822,48 +1281,162 @@ function tryInteract(){
 }
 
 /* ══════════ HUGGY WUGGY AI ══════════ */
-var huggyAlert = 0;
-var huggyAwake = false;
-var HUGGY_DETECT = 18;
-var HUGGY_KILL   = 1.4;
+var huggyAlert  = 0;   // 0–1 alert level
+var huggyAwake  = false;
+var huggyState  = 'patrol'; // 'patrol' | 'chase' | 'search' | 'lost'
+var huggyLostTimer = 0;
+var huggySearchTimer = 0;
+var huggyLastKnown = new THREE.Vector3();
+var huggyGrowlTimer = 0;
+
+// Patrol waypoints — loops through factory rooms
+var PATROL_WPS = [
+  new THREE.Vector3(5,   0,  6),    // lobby statue spot
+  new THREE.Vector3(30,  0,  0),    // hallway1
+  new THREE.Vector3(48,  0,  5),    // power room
+  new THREE.Vector3(48,  0, -20),   // break room
+  new THREE.Vector3(30,  0, -20),   // hallway2
+  new THREE.Vector3(0,   0, -32),   // toy room
+  new THREE.Vector3(-28, 0, -18),   // vent section
+  new THREE.Vector3(-28, 0,  10),   // exit hall
+  new THREE.Vector3(-28, 0, -46),   // storage room
+  new THREE.Vector3(14,  0, -46),   // maintenance
+];
+var huggyWpIdx = 0;
+var HUGGY_WP_REACH = 2.5;
+
+var HUGGY_DETECT_CLOSE = 10;  // always spots player within this radius
+var HUGGY_DETECT_FAR   = 22;  // spots player in this radius IF alert > 0
+var HUGGY_KILL         = 1.35;
+
+function playGrowl(intensity){
+  try{
+    var ctx = getAudio();
+    var osc = ctx.createOscillator();
+    var g   = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(60 + intensity*30, ctx.currentTime);
+    osc.frequency.linearRampToValueAtTime(25, ctx.currentTime + 0.4);
+    g.gain.setValueAtTime(intensity * 0.5, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.5);
+  }catch(e){}
+}
 
 function updateHuggy(dt){
   if(!hugG.visible) return;
 
-  // Before VHS pickup: statue pose — no movement, no glow, just stand there
+  // ── STATUE phase (before flower collected) ──
   if(!huggyAwake){
     hugGlow.intensity = 0;
-    // Subtle statue breathing — very slight scale pulse so it feels eerie
     var breathe = 1 + Math.sin(Date.now() * 0.0008) * 0.004;
     hugG.scale.set(breathe, breathe, breathe);
     return;
   }
 
-  var pp = camera.position;
-  var hp = hugG.position;
-  var dx = pp.x - hp.x, dz = pp.z - hp.z;
+  var pp  = camera.position;
+  var hp  = hugG.position;
+  var dx  = pp.x - hp.x;
+  var dz  = pp.z - hp.z;
   var dist = Math.sqrt(dx*dx + dz*dz);
 
-  if(dist < HUGGY_DETECT || huggyAlert > 0){
-    huggyAlert = Math.min(huggyAlert + dt*1.2, 1);
+  // ── Growl timer (random unsettling sounds) ──
+  huggyGrowlTimer -= dt;
+  if(huggyGrowlTimer <= 0){
+    huggyGrowlTimer = 4 + Math.random() * 8;
+    if(dist < 30) playGrowl(0.3 + huggyAlert * 0.7);
+  }
+
+  // ── Detect player ──
+  var canSee = (dist < HUGGY_DETECT_CLOSE) ||
+               (huggyAlert > 0 && dist < HUGGY_DETECT_FAR);
+
+  if(canSee){
+    huggyAlert = Math.min(1, huggyAlert + dt * 1.5);
+    huggyLastKnown.set(pp.x, 0, pp.z);
+    huggySearchTimer = 0;
   } else {
-    huggyAlert = Math.max(huggyAlert - dt*0.4, 0);
+    huggyAlert = Math.max(0, huggyAlert - dt * 0.3);
   }
 
-  hugGlow.intensity = huggyAlert * 3;
-  var speed = 2 + huggyAlert * 7;
-
-  // Face player
-  if(dist > 0.5) hugG.rotation.y = Math.atan2(dx, dz);
-
-  // Chase
-  if(huggyAlert > 0.05 && dist > HUGGY_KILL){
-    hp.x += (dx/dist) * speed * dt;
-    hp.z += (dz/dist) * speed * dt;
+  // ── State machine ──
+  if(huggyAlert > 0.6){
+    huggyState = 'chase';
+    huggyLostTimer = 0;
+  } else if(huggyAlert > 0.1){
+    if(huggyState !== 'search'){
+      huggyState = 'search';
+      huggySearchTimer = 5 + Math.random() * 5;
+    }
+  } else {
+    huggyState = 'patrol';
   }
 
-  // Bob animation
-  hp.y = Math.sin(Date.now()*0.006) * 0.06 * (huggyAlert + 0.2);
+  // ── State actions ──
+  var moveX = 0, moveZ = 0;
+
+  if(huggyState === 'chase'){
+    if(dist > HUGGY_KILL){
+      moveX = dx / dist;
+      moveZ = dz / dist;
+    }
+    // Face player
+    if(dist > 0.5) hugG.rotation.y = Math.atan2(dx, dz);
+
+  } else if(huggyState === 'search'){
+    huggySearchTimer -= dt;
+    // Move toward last known position
+    var slx = huggyLastKnown.x - hp.x;
+    var slz = huggyLastKnown.z - hp.z;
+    var sdist = Math.sqrt(slx*slx + slz*slz);
+    if(sdist > 1.0){
+      moveX = slx / sdist;
+      moveZ = slz / sdist;
+      hugG.rotation.y = Math.atan2(slx, slz);
+    }
+    if(huggySearchTimer <= 0) huggyState = 'patrol';
+
+  } else { // patrol
+    var wp = PATROL_WPS[huggyWpIdx];
+    var wpx = wp.x - hp.x;
+    var wpz = wp.z - hp.z;
+    var wpdist = Math.sqrt(wpx*wpx + wpz*wpz);
+    if(wpdist < HUGGY_WP_REACH){
+      huggyWpIdx = (huggyWpIdx + 1) % PATROL_WPS.length;
+    } else {
+      moveX = wpx / wpdist;
+      moveZ = wpz / wpdist;
+      hugG.rotation.y = Math.atan2(wpx, wpz);
+    }
+  }
+
+  // ── Move ──
+  var speed = huggyState === 'chase'
+    ? (3.5 + huggyAlert * 6.5)
+    : huggyState === 'search'
+      ? 2.2
+      : 1.4;
+
+  hp.x += moveX * speed * dt;
+  hp.z += moveZ * speed * dt;
+
+  // Keep Huggy inside the map
+  hp.x = Math.max(-37, Math.min(56, hp.x));
+  hp.z = Math.max(-56, Math.min(18, hp.z));
+
+  // Bob animation (faster when chasing)
+  var bobSpeed = huggyState === 'chase' ? 0.012 : 0.005;
+  hp.y = Math.sin(Date.now() * bobSpeed) * 0.08 * (huggyAlert + 0.15);
+
+  // Glow — blue when calm, red when chasing
+  if(huggyState === 'chase'){
+    hugGlow.color.setHex(0xff2200);
+    hugGlow.intensity = 1.5 + huggyAlert * 3;
+  } else {
+    hugGlow.color.setHex(0x4488ff);
+    hugGlow.intensity = huggyAlert * 1.5;
+  }
 
   // Catch player
   if(dist < HUGGY_KILL) triggerDead();
@@ -950,6 +1523,7 @@ function playScream(){
 function triggerDead(){
   if(dead || won) return;
   dead = true;
+  stopHeartbeat();
   if(document.exitPointerLock) document.exitPointerLock();
 
   // Screen shake
@@ -981,6 +1555,7 @@ function triggerDead(){
 function triggerWin(){
   if(dead || won) return;
   won = true;
+  stopHeartbeat();
   if(document.exitPointerLock) document.exitPointerLock();
   document.getElementById('win').style.display = 'flex';
 }
@@ -993,26 +1568,90 @@ window.addEventListener('resize', function(){
 });
 
 /* ══════════ START ══════════ */
+// Chapter 1: Main menu → Ch1 intro
+document.getElementById('play-ch1').addEventListener('click', function(){
+  currentChapter = 1;
+  document.getElementById('main-menu').style.display = 'none';
+  document.getElementById('intro').style.display = 'flex';
+  document.getElementById('chapter-label').textContent = '📊 Chapter 1';
+});
+
+// Chapter 2: Main menu → Ch2 intro
+document.getElementById('play-ch2').addEventListener('click', function(){
+  currentChapter = 2;
+  document.getElementById('main-menu').style.display = 'none';
+  document.getElementById('intro2').style.display = 'flex';
+  document.getElementById('chapter-label').textContent = '📊 Chapter 2';
+});
+
+// Chapter 1 start
 document.getElementById('start-btn').addEventListener('click', function(){
   document.getElementById('intro').style.display = 'none';
+  startChapter1();
+});
+
+// Chapter 2 start
+document.getElementById('start-btn2').addEventListener('click', function(){
+  document.getElementById('intro2').style.display = 'none';
+  startChapter2();
+});
+
+function startChapter1(){
   started = true;
   clock.start();
   setObjective(objectives[0]);
-  showMsg('Welcome Back, Employee', 'Find the VHS tape on the lobby desk.', 5000);
-  renderer.render(scene, camera); // first frame
-});
+  showMsg('Welcome Back, Employee', 'Find the VHS tape on the lobby desk. (Use E to interact)', 5500);
+  startAmbient();
+  renderer.render(scene, camera);
+}
+
+function startChapter2(){
+  started = true;
+  clock.start();
+  // Reset ch2 state
+  ch2Step = 0;
+  ch2Inv  = { key: false, terminal1: false, terminal2: false, terminal3: false };
+  mllAwake = false;
+  mllAlert = 0;
+  mllState = 'patrol';
+  // Place camera at Ch2 start — Lab Entrance, facing south (into map)
+  camera.position.set(0, 1.7, -4);
+  yaw   = 0;
+  pitch = 0;
+  // Build chapter 2 map (if not yet built)
+  if(!ch2Built){ buildChapter2Map(); ch2Built = true; }
+  // Hide all ch1 scene objects (all children except ch2Root and camera)
+  scene.children.forEach(function(obj){
+    if(obj !== ch2Root && obj !== camera && !(obj instanceof THREE.AmbientLight)){
+      obj.visible = false;
+    }
+  });
+  ch2Root.visible = true;
+  // Ch2 lighting
+  scene.fog = new THREE.FogExp2(0x001508, 0.032);
+  scene.background = new THREE.Color(0x000a04);
+  // Update HUD
+  document.getElementById('chapter-label').textContent = '\uD83D\uDCCA Chapter 2';
+  setObjective(ch2Objectives[0]);
+  showMsg('Underground Lab', 'Find the Game Station Key. It must be somewhere in the lab\u2026', 5500);
+  startAmbient();
+  renderer.render(scene, camera);
+}
 
 /* ══════════ GAME LOOP ══════════ */
-// Pre-allocated vectors — reused every frame, no GC pressure
 var _fwd   = new THREE.Vector3();
 var _right = new THREE.Vector3();
 var _move  = new THREE.Vector3();
 var _flDir = new THREE.Vector3();
 
+// HUD refs
+var fearBar    = document.getElementById('fear-bar');
+var fearVig    = document.getElementById('fear-vignette');
+var huggyAlertEl = document.getElementById('huggy-alert');
+
 function animate(){
   requestAnimationFrame(animate);
 
-  // Always render (so intro screen / death screens look right)
   if(!started || dead || won){
     renderer.render(scene, camera);
     return;
@@ -1030,7 +1669,7 @@ function animate(){
   camera.rotation.y = yaw;
   camera.rotation.x = pitch;
 
-  /* ── Flashlight target (world pos in front of camera) ── */
+  /* ── Flashlight target ── */
   if(flashlightOn){
     _flDir.set(0, 0, -1).applyEuler(camera.rotation);
     flashlightTarget.position.copy(camera.position).addScaledVector(_flDir, 10);
@@ -1053,36 +1692,146 @@ function animate(){
   if(moved){
     _move.normalize().multiplyScalar(spd);
     camera.position.add(_move);
-    collide(camera.position, 0.45);
+    if(currentChapter === 1) collide(camera.position, 0.45);
+    else                     collide2(camera.position, 0.45);
+    if(huggyAwake || step > 0 || currentChapter === 2) playStep(sprinting);
   }
-  camera.position.y = 1.7; // lock to ground
+  camera.position.y = 1.7;
 
-  // ── Hard world boundary — tight clamp matching actual room extents ──
-  camera.position.x = Math.max(-25.0, Math.min(41.0, camera.position.x));
-  camera.position.z = Math.max(-29.0, Math.min(12.0, camera.position.z));
-
-  // ── Zone guards: block cross-room shortcuts through void areas ──
-  // If player is east of the lobby east wall (x>9) they must be inside a corridor/room
-  // Guard: north of lobby (z < -8) only allowed if x is in lobby/south corridor range
-  if(camera.position.z > 2 && camera.position.z < 12){
-    // Exit hall zone: x must be in [-25, -15]
-    camera.position.x = Math.max(-25.0, Math.min(-15.0, camera.position.x));
-  }
-  if(camera.position.x > 14 && camera.position.x < 28){
-    // Hallway1 / Hallway2 vertical strip — z allowed [-20, 5]
-    camera.position.z = Math.max(-20.0, Math.min(5.0, camera.position.z));
-  }
-  if(camera.position.x > 28){
-    // Power room side — z must be in [-5, 14]
-    camera.position.z = Math.max(-5.0, Math.min(14.0, camera.position.z));
-  }
-  if(camera.position.z < -17 && camera.position.x < -4){
-    // Vent / toy room west — x must be in [-25, -10]
-    camera.position.x = Math.max(-25.0, Math.min(-10.0, camera.position.x));
+  if(currentChapter === 1){
+    camera.position.x = Math.max(-37,  Math.min(57,  camera.position.x));
+    camera.position.z = Math.max(-56,  Math.min(15,  camera.position.z));
+  } else {
+    camera.position.x = Math.max(-38,  Math.min(38,  camera.position.x));
+    camera.position.z = Math.max(-12,  Math.min(116, camera.position.z));
   }
 
   updateStamina(dt, sprinting && moved);
-  updateHuggy(dt);
+
+  if(currentChapter === 1){
+    updateHuggy(dt);
+  } else {
+    updateMLL(dt);
+  }
+
+  /* ── Fear system ── */
+  var activeAlert = currentChapter === 1 ? huggyAlert : mllAlert;
+  var activeDist  = currentChapter === 1
+    ? (huggyAwake ? camera.position.distanceTo(hugG.position) : 99)
+    : (mllAwake   ? camera.position.distanceTo(mllG.position) : 99);
+  var activeAwake = currentChapter === 1 ? huggyAwake : mllAwake;
+
+  if(activeAwake){
+    var targetFear = activeAlert > 0.5
+      ? Math.min(1, activeAlert + (1 - Math.min(activeDist, 20)/20) * 0.5)
+      : activeAlert * 0.6;
+    fear += (targetFear - fear) * dt * 1.5;
+  } else {
+    fear = Math.max(0, fear - dt * 0.1);
+  }
+
+  fearBar.style.width = (fear * 100) + '%';
+  fearVig.style.background = 'radial-gradient(ellipse at center,transparent 30%,rgba(150,0,0,' + (fear * 0.55) + ') 100%)';
+  fearVig.style.opacity = '1';
+
+  huggyAlertEl.style.opacity = (activeAwake && activeDist < 8) ? '1' : '0';
+
+  if(droneGain){
+    try{
+      var ctx3 = getAudio();
+      droneGain.gain.setTargetAtTime(0.12 + fear * 0.22, ctx3.currentTime, 0.5);
+    }catch(e){}
+  }
+
+  /* ── Chapter 1 specific updates ── */
+  if(currentChapter === 1){
+    // Maintenance light flicker
+    maintFlicker -= dt;
+    if(maintFlicker <= 0){
+      maintFlicker = 0.05 + Math.random() * 0.3;
+      maintL.intensity = (Math.random() > 0.15) ? (1.5 + Math.random() * 1.5) : 0;
+    }
+    // Lobby light flicker
+    lobbyL.intensity = 5.5 + Math.sin(t*1.7)*0.6 + Math.sin(t*11)*0.15;
+    // Emergency pulse
+    if(step >= 2){
+      var pulse = 0.7 + Math.sin(t * (3 + fear * 2)) * (0.6 + fear * 0.3);
+      emergs.forEach(function(el){ el.intensity = pulse; });
+    }
+    // Exit beacon
+    if(step === 3){
+      exitBeacon.intensity = 1.5 + Math.sin(t*4)*1.0;
+      exitL.intensity = 2.5 + Math.sin(t*3)*0.5;
+    }
+    // Item beacons
+    if(vhsGlow.visible) vhsGlow.intensity = 1.5 + Math.sin(t*5)*0.5;
+    if(flwGlow.visible) flwGlow.intensity  = 2.0 + Math.sin(t*4)*0.8;
+    if(step === 1) genGlow.intensity = 2.0 + Math.sin(t*3)*0.8;
+    // Flower rotation
+    if(flwG.visible) flwG.rotation.y += dt * 0.6;
+    // Objective arrow
+    if(step <= 3){
+      var tgt = OBJ_POS[step];
+      var adx = tgt.x - camera.position.x;
+      var adz = tgt.z - camera.position.z;
+      var adist = Math.sqrt(adx*adx + adz*adz);
+      var worldAngle = Math.atan2(adx, adz);
+      var relAngle = worldAngle - yaw;
+      objArrow.style.transform = 'rotate(' + (-relAngle * 180 / Math.PI) + 'deg)';
+      objDist.textContent = adist > 2 ? Math.round(adist) + 'm away' : 'Right here!';
+    }
+    // Interact hint
+    var near = nearbyObject();
+    if(near){
+      var labels = {
+        vhs:    '[E] Pick up VHS Tape',
+        gen:    '[E] Restore Power',
+        flower: '[E] Take the Flower Toy',
+        exit:   '[E] \uD83D\uDEAA ESCAPE the Factory!'
+      };
+      intHint.textContent = labels[near] || '[E] Interact';
+      intHint.style.display = 'block';
+    } else {
+      intHint.style.display = 'none';
+    }
+  }
+
+  /* ── Chapter 2 specific updates ── */
+  if(currentChapter === 2){
+    // Key rotation
+    if(ch2KeyG && ch2KeyG.visible) ch2KeyG.rotation.y += dt * 1.2;
+    if(ch2KeyGlow && ch2KeyGlow.visible) ch2KeyGlow.intensity = 2.0 + Math.sin(t*4)*0.8;
+    // Terminal pulse (active ones)
+    ch2Terminals.forEach(function(t2){
+      if(!t2.active) t2.glow.intensity = 1.0 + Math.sin(t*3)*0.5;
+    });
+    // Exit beacon
+    if(ch2Step === 4){
+      if(ch2ExitBeacon) ch2ExitBeacon.intensity = 2+Math.sin(t*5)*1.2;
+      if(ch2ExitL)      ch2ExitL.intensity = 3+Math.sin(t*4)*0.8;
+    }
+    // Objective arrow (ch2)
+    if(ch2Step <= 4){
+      var tp2 = CH2_OBJ_POS[ch2Step];
+      if(tp2){
+        var adx2 = tp2.x - camera.position.x;
+        var adz2 = tp2.z - camera.position.z;
+        var adist2 = Math.sqrt(adx2*adx2 + adz2*adz2);
+        var wa2 = Math.atan2(adx2, adz2);
+        var ra2 = wa2 - yaw;
+        objArrow.style.transform = 'rotate(' + (-ra2 * 180 / Math.PI) + 'deg)';
+        objDist.textContent = adist2 > 2 ? Math.round(adist2) + 'm away' : 'Right here!';
+      }
+    }
+    // Interact hint ch2
+    var near2 = nearbyObjectCh2();
+    if(near2){
+      intHint.textContent = CH2_LABELS[near2] || '[E] Interact';
+      intHint.style.display = 'block';
+    } else {
+      intHint.style.display = 'none';
+    }
+  }
 
   /* ── Dust animation ── */
   var dp = dGeo.attributes.position.array;
@@ -1091,65 +1840,669 @@ function animate(){
     dp[di*3+1] += dVel[di*3+1];
     dp[di*3+2] += dVel[di*3+2];
     if(dp[di*3+1] < 0   || dp[di*3+1] > 4.5) dVel[di*3+1] *= -1;
-    if(Math.abs(dp[di*3  ]) > 30)             dVel[di*3  ] *= -1;
-    if(Math.abs(dp[di*3+2]) > 30)             dVel[di*3+2] *= -1;
+    if(Math.abs(dp[di*3  ]) > 40)             dVel[di*3  ] *= -1;
+    if(Math.abs(dp[di*3+2]) > 40)             dVel[di*3+2] *= -1;
   }
   dGeo.attributes.position.needsUpdate = true;
-
-  /* ── Flower rotation ── */
-  if(flwG.visible) flwG.rotation.y += dt * 0.6;
-
-  /* ── Item beacon pulses ── */
-  if(vhsGlow.visible) vhsGlow.intensity = 1.5 + Math.sin(t*5)*0.5;
-  if(flwGlow.visible) flwGlow.intensity  = 2.0 + Math.sin(t*4)*0.8;
-  if(step === 1) genGlow.intensity = 2.0 + Math.sin(t*3)*0.8;
-
-  /* ── Lobby light flicker ── */
-  lobbyL.intensity = 5.5 + Math.sin(t*1.7)*0.6 + Math.sin(t*11)*0.15;
-
-  /* ── Emergency pulse (after power on) ── */
-  if(step >= 2){
-    var pulse = 0.8 + Math.sin(t*3)*0.7;
-    emergs.forEach(function(el){ el.intensity = pulse; });
-  }
-
-  /* ── Exit beacon pulse (after flower collected) ── */
-  if(step === 3){
-    exitBeacon.intensity = 1.5 + Math.sin(t*4)*1.0;
-  }
-
-  /* ── Objective arrow ── */
-  if(step <= 3){
-    var tgt = OBJ_POS[step];
-    var adx = tgt.x - camera.position.x;
-    var adz = tgt.z - camera.position.z;
-    var adist = Math.sqrt(adx*adx + adz*adz);
-    // world angle to target, then subtract player yaw so arrow is relative to view
-    var worldAngle = Math.atan2(adx, adz);  // atan2(x,z) matches yaw convention
-    var relAngle = worldAngle - yaw;
-    objArrow.style.transform = 'rotate(' + (-relAngle * 180 / Math.PI) + 'deg)';
-    objDist.textContent = adist > 2 ? Math.round(adist) + 'm away' : 'Right here!';
-  }
-
-  /* ── Interact hint ── */
-  var near = nearbyObject();
-  if(near){
-    var labels = {
-      vhs:    '[E] Pick up VHS Tape',
-      gen:    '[E] Restore Power',
-      flower: '[E] Take the Flower',
-      exit:   '[E] Escape the Factory!'
-    };
-    intHint.textContent = labels[near] || '[E] Interact';
-    intHint.style.display = 'block';
-  } else {
-    intHint.style.display = 'none';
-  }
 
   renderer.render(scene, camera);
 }
 
 animate();
+
+/* ══════════════════════════════════════════════════════════════════
+   CHAPTER 2 – Underground Lab
+   Layout:
+   Lab Entrance      centre ( 0,  0)   20×18
+   West Corridor     centre (-16, 0)   6×18 (runs Z)
+   Server Room       centre (-16,-18)  20×16
+   East Corridor     centre ( 16, 0)   6×18 (runs Z)
+   Specimen Room     centre ( 16,-18)  18×16
+   Spider Pit        centre (  0,-36)  24×14
+   Exit Tunnel       centre (  0,-50)  8×12
+══════════════════════════════════════════════════════════════════ */
+
+var ch2Built   = false;
+var ch2Root    = new THREE.Group();
+scene.add(ch2Root);
+ch2Root.visible = false;
+
+var ch2Walls   = [];
+var ch2Step    = 0;   // 0=findKey 1=terminal1 2=terminal2 3=terminal3 4=exit
+var ch2Inv     = { key: false, terminal1: false, terminal2: false, terminal3: false };
+
+var ch2Objectives = [
+  'Find the Game Station Key (Server Room)',
+  'Activate Terminal 1 (Lab Entrance)',
+  'Activate Terminal 2 (Specimen Room)',
+  'Activate Terminal 3 (Spider Pit)',
+  'Escape through the Exit Tunnel!'
+];
+var CH2_OBJ_POS = [
+  {x:-27, z: 40},  // key  – Server Room centre
+  {x:  0, z:  0},  // T1   – Lab Entrance centre
+  {x: 27, z: 40},  // T2   – Specimen Room centre
+  {x:  0, z: 80},  // T3   – Spider Pit centre
+  {x:  0, z:104},  // exit – Exit Tunnel
+];
+
+// Mommy Long Legs
+var mllG      = null;
+var mllGlow   = null;
+var mllAwake  = false;
+var mllAlert  = 0;
+var mllState  = 'patrol';
+var mllSearchTimer = 0;
+var mllLastKnown   = new THREE.Vector3();
+var mllGrowlTimer  = 0;
+var MLL_PATROL_WPS = [];
+var mllWpIdx       = 0;
+
+var MLL_DETECT_CLOSE = 8;
+var MLL_DETECT_FAR   = 18;
+var MLL_KILL         = 1.2;
+
+// Objects refs
+var ch2KeyG    = null, ch2KeyGlow   = null;
+var ch2Terminals = [];  // [{mesh, glow, active, id}]
+var ch2ExitG   = null,  ch2ExitBeacon = null;
+var ch2ExitL   = null;
+
+function buildChapter2Map(){
+  var walls2 = ch2Walls;
+  var M2 = {
+    floor : new THREE.MeshStandardMaterial({color:0x051205, roughness:0.95}),
+    wall  : new THREE.MeshStandardMaterial({color:0x071a09, roughness:0.88}),
+    ceil  : new THREE.MeshStandardMaterial({color:0x030b03, roughness:0.95}),
+    metal : new THREE.MeshStandardMaterial({color:0x1a2e1a, roughness:0.4, metalness:0.8}),
+    web   : new THREE.MeshStandardMaterial({color:0xddffdd, roughness:0.3, transparent:true, opacity:0.35}),
+    glass : new THREE.MeshStandardMaterial({color:0x88ffcc, roughness:0.1, metalness:0.4,
+              transparent:true, opacity:0.25}),
+    pink  : new THREE.MeshStandardMaterial({color:0xff69b4, roughness:0.6}),
+    glow  : new THREE.MeshStandardMaterial({color:0x00ff88, roughness:0.5,
+              emissive:0x00ff88, emissiveIntensity:0.6}),
+  };
+
+  function room2(rx,rz,rw,rd,rh,opens){
+    opens = opens||[];
+    var hw=rw/2,hd=rd/2;
+    var f = new THREE.Mesh(new THREE.BoxGeometry(rw,0.2,rd),M2.floor);
+    f.position.set(rx,-0.1,rz); ch2Root.add(f);
+    var c = new THREE.Mesh(new THREE.BoxGeometry(rw,0.2,rd),M2.ceil);
+    c.position.set(rx,rh,rz); ch2Root.add(c);
+
+    function wallSeg2(wx,wy,wz,ww,wh,wd){
+      var wm = new THREE.Mesh(new THREE.BoxGeometry(ww,wh,wd),M2.wall);
+      wm.position.set(wx,wy,wz); ch2Root.add(wm);
+      walls2.push({minX:wx-ww/2,maxX:wx+ww/2,minY:wy-wh/2,maxY:wy+wh/2,minZ:wz-wd/2,maxZ:wz+wd/2});
+    }
+    var DW2 = 4;
+    var sides=[
+      {id:'N',cx:rx,   cz:rz-hd,axis:'x',len:rw,thickness:0.3},
+      {id:'S',cx:rx,   cz:rz+hd,axis:'x',len:rw,thickness:0.3},
+      {id:'W',cx:rx-hw,cz:rz,   axis:'z',len:rd,thickness:0.3},
+      {id:'E',cx:rx+hw,cz:rz,   axis:'z',len:rd,thickness:0.3},
+    ];
+    sides.forEach(function(s){
+      var so=opens.filter(function(o){return o.side===s.id;});
+      if(!so.length){
+        if(s.axis==='x') wallSeg2(s.cx,rh/2,s.cz,s.len,rh,s.thickness);
+        else             wallSeg2(s.cx,rh/2,s.cz,s.thickness,rh,s.len);
+      } else {
+        so.sort(function(a,b){return a.offset-b.offset;});
+        var prev=-s.len/2;
+        so.forEach(function(o){
+          var segLen=o.offset-o.width/2-prev;
+          if(segLen>0.05){
+            var mid=prev+segLen/2;
+            if(s.axis==='x') wallSeg2(rx+mid,rh/2,s.cz,segLen,rh,s.thickness);
+            else             wallSeg2(s.cx,rh/2,rz+mid,s.thickness,rh,segLen);
+          }
+          var dH=o.height||3.2, linH=rh-dH;
+          if(linH>0.05){
+            if(s.axis==='x') wallSeg2(rx+o.offset,dH+linH/2,s.cz,o.width,linH,s.thickness);
+            else             wallSeg2(s.cx,dH+linH/2,rz+o.offset,s.thickness,linH,o.width);
+          }
+          prev=o.offset+o.width/2;
+        });
+        var lastLen=s.len/2-prev;
+        if(lastLen>0.05){
+          var lm=prev+lastLen/2;
+          if(s.axis==='x') wallSeg2(rx+lm,rh/2,s.cz,lastLen,rh,s.thickness);
+          else             wallSeg2(s.cx,rh/2,rz+lm,s.thickness,rh,lastLen);
+        }
+      }
+    });
+  }
+
+  /*
+   EXACT WALL MATH — every pair of adjacent rooms shares one wall coordinate
+   ──────────────────────────────────────────────────────────────────────────
+   Lab Entrance   cx=0,  cz=0,   w=30, d=20
+     N wall z=-10, S wall z=+10, W wall x=-15, E wall x=+15
+
+   West Corridor  cx=-22, cz=-20, w=14, d=20
+     N wall z=-10 ✓ (shares with Entrance S wall ... no)
+
+   SIMPLER APPROACH: lay rooms end-to-end along Z axis with shared walls
+   ─────────────────────────────────────────────────────────────────────
+
+   Row 1:  Lab Entrance        cx=0,   cz=0,    w=30, d=18  → S wall at z=+9, N wall z=-9
+   Row 2:  Main Corridor       cx=0,   cz=+16,  w=30, d=14  → N wall z=+9 ✓, S wall z=+23
+           (runs south, connects Entrance S to Hub N)
+   Row 3:  Hub Room            cx=0,   cz=+30,  w=40, d=14  → N wall z=+23 ✓, S wall z=+37
+           has W door (→Server), E door (→Specimen), S door (→Spider Pit)
+   West branch: Server Room    cx=-24, cz=+30,  w=16, d=24  → E wall x=-16 ✓ (Hub W wall x=-20 ... )
+
+   SIMPLEST — single straight corridor, all rooms off one spine
+   ─────────────────────────────────────────────────────────────
+   All rooms on a straight south-going spine. Player starts at top, walks south.
+
+   Room 1: Lab Entrance   cx=0, cz=0,   w=26, d=20   S wall=+10
+   Conn 1: Corridor       cx=0, cz=+16, w=10, d=12   N wall=+10, S wall=+22
+   Room 2: Server Room    cx=0, cz=+30, w=26, d=16   N wall=+22  ← KEY here
+   Conn 2: Corridor       cx=0, cz=+43, w=10, d=10   N wall=+38, ... 
+
+   ── FINAL CLEAN DESIGN ─────────────────────────────────────────────────
+   All z increases going south. Rooms connect N↔S on a single straight spine.
+   Side rooms branch E/W off the spine rooms.
+
+   Spine:
+     A) Lab Entrance     cx= 0, cz=  0, w=28, d=20  → Nwall=-10, Swall=+10
+     B) Hub Corridor     cx= 0, cz=+20, w=12, d=20  → Nwall=+10✓, Swall=+30
+     C) Junction Room    cx= 0, cz=+40, w=36, d=20  → Nwall=+30✓, Swall=+50
+                          Wdoor→Server, Edor→Specimen, Sdoor→Pit
+     D) Spider Pit       cx= 0, cz=+65, w=28, d=30  → Nwall=+50✓, Swall=+80
+     E) Exit Tunnel      cx= 0, cz=+90, w=12, d=20  → Nwall=+80✓
+
+   Side branches off Junction (cz=+40):
+     Server Room  cx=-24, cz=+40, w=16, d=20  → Ewall=-16, Wwall=-32
+                  Junction Wwall=-18 ... gap. Need cx=-27, w=18 → Ewall=-18✓
+     Specimen Rm  cx=+24, cz=+40, w=16, d=20  → Wwall=+16, Ewall=+32
+                  Junction Ewall=+18 → cx=+27, w=18 → Wwall=+18✓
+  */
+
+  var DW2 = 6;  // doorway width — plenty of room
+
+  // A) Lab Entrance
+  //    cx=0, cz=0, w=28, d=20  →  Nwall=z=-10, Swall=z=+10
+  room2( 0,  0, 28, 20, 5, [
+    {side:'S', offset:0, width:DW2},   // → Hub Corridor
+  ]);
+
+  // Spine Corridor A→C
+  //    cx=0, cz=+20, w=12, d=20  →  Nwall=z=+10✓, Swall=z=+30
+  room2( 0, 20, 12, 20, 5, [
+    {side:'N', offset:0, width:DW2},
+    {side:'S', offset:0, width:DW2},
+  ]);
+
+  // C) Junction Room
+  //    cx=0, cz=+40, w=36, d=20  →  Nwall=z=+30✓, Swall=z=+50
+  //    Wwall=x=-18, Ewall=x=+18
+  room2( 0, 40, 36, 20, 5, [
+    {side:'N', offset:0, width:DW2},   // ← spine from above
+    {side:'W', offset:0, width:DW2},   // → Server Room
+    {side:'E', offset:0, width:DW2},   // → Specimen Room
+    {side:'S', offset:0, width:DW2},   // → Spider Pit corridor
+  ]);
+
+  // Server Room
+  //    cx=-27, cz=+40, w=18, d=20  →  Ewall=x=-18✓, Wwall=x=-36
+  room2(-27, 40, 18, 20, 5, [
+    {side:'E', offset:0, width:DW2},   // ← connects to Junction W wall
+  ]);
+
+  // Specimen Room
+  //    cx=+27, cz=+40, w=18, d=20  →  Wwall=x=+18✓, Ewall=x=+36
+  room2(+27, 40, 18, 20, 5, [
+    {side:'W', offset:0, width:DW2},   // ← connects to Junction E wall
+  ]);
+
+  // Corridor C→D
+  //    cx=0, cz=+58, w=12, d=16  →  Nwall=z=+50✓, Swall=z=+66
+  room2( 0, 58, 12, 16, 5, [
+    {side:'N', offset:0, width:DW2},
+    {side:'S', offset:0, width:DW2},
+  ]);
+
+  // D) Spider Pit  ← TERMINAL 3 here
+  //    cx=0, cz=+80, w=32, d=28  →  Nwall=z=+66✓, Swall=z=+94
+  room2( 0, 80, 32, 28, 5, [
+    {side:'N', offset:0, width:DW2},
+    {side:'S', offset:0, width:DW2},
+  ]);
+
+  // E) Exit Tunnel
+  //    cx=0, cz=+104, w=12, d=20  →  Nwall=z=+94✓
+  room2( 0, 104, 12, 20, 5, [
+    {side:'N', offset:0, width:DW2},
+  ]);
+
+  // ── Lighting ──
+  var amb2 = new THREE.AmbientLight(0x062010, 3.5); ch2Root.add(amb2);
+  var entL  = new THREE.PointLight(0x00ff44, 3.5, 30); entL.position.set(  0,4,  0); ch2Root.add(entL);
+  var srvL  = new THREE.PointLight(0x0044ff, 2.5, 28); srvL.position.set(-27,4, 40); ch2Root.add(srvL);
+  var specL = new THREE.PointLight(0xff6600, 2.0, 26); specL.position.set(27, 4, 40); ch2Root.add(specL);
+  var hallL = new THREE.PointLight(0x00ff88, 1.8, 22); hallL.position.set( 0, 4, 20); ch2Root.add(hallL);
+  var juncL = new THREE.PointLight(0x00cc44, 2.0, 28); juncL.position.set( 0, 4, 40); ch2Root.add(juncL);
+  var pitL  = new THREE.PointLight(0x88ff44, 1.2, 24); pitL.position.set(  0, 4, 80); ch2Root.add(pitL);
+  var corrL = new THREE.PointLight(0x003311, 2.0, 18); corrL.position.set( 0, 4, 58); ch2Root.add(corrL);
+  var exitL2= new THREE.PointLight(0x00ff88, 0,  18); exitL2.position.set( 0, 4,104); ch2Root.add(exitL2);
+  ch2ExitL  = exitL2;
+
+  // ── Web strands decoration ──
+  for(var wi=0;wi<24;wi++){
+    var wg=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012,0.012,3+Math.random()*4,4),
+      M2.web
+    );
+    wg.position.set((Math.random()-0.5)*44, 2+Math.random()*2.5, Math.random()*110);
+    wg.rotation.set((Math.random()-0.5)*1.5, Math.random()*Math.PI, (Math.random()-0.5)*1.5);
+    ch2Root.add(wg);
+  }
+  // Web on ceiling corners
+  for(var wj=0;wj<16;wj++){
+    var wc=new THREE.Mesh(new THREE.SphereGeometry(0.4+Math.random()*0.5,6,6),M2.web);
+    wc.position.set((Math.random()-0.5)*40, 4.4+Math.random()*0.5, Math.random()*110);
+    ch2Root.add(wc);
+  }
+
+  // ── Server Room props  (cx=-27, cz=+40) ──
+  for(var si=0;si<6;si++){
+    var srv=new THREE.Mesh(new THREE.BoxGeometry(1.2,3,0.7),M2.metal);
+    srv.position.set(-33+si*2.2, 1.5, 34);
+    ch2Root.add(srv);
+    walls2.push({minX:srv.position.x-0.6,maxX:srv.position.x+0.6,
+                 minY:0,maxY:3,minZ:33.6,maxZ:34.4});
+    var ind=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,0.08),
+      new THREE.MeshStandardMaterial({emissive:0x00ff44,emissiveIntensity:2}));
+    ind.position.set(-33+si*2.2, 2+si*0.1, 34.35);
+    ch2Root.add(ind);
+  }
+
+  // ── Specimen jars  (cx=+27, cz=+40) ──
+  for(var ji=0;ji<6;ji++){
+    var jar=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,0.7,12),M2.glass);
+    jar.position.set(20+ji*1.8, 0.35, 34);
+    ch2Root.add(jar);
+    var thing=new THREE.Mesh(new THREE.SphereGeometry(0.18,8,8),
+      new THREE.MeshStandardMaterial({color:0xff6b9d,roughness:0.7}));
+    thing.position.set(20+ji*1.8, 0.45, 34); ch2Root.add(thing);
+  }
+  var sh3=new THREE.Mesh(new THREE.BoxGeometry(14,0.08,0.8),M2.metal);
+  sh3.position.set(27,1.1,34); ch2Root.add(sh3);
+  var sh4=new THREE.Mesh(new THREE.BoxGeometry(14,0.08,0.8),M2.metal);
+  sh4.position.set(27,2.0,34); ch2Root.add(sh4);
+
+  // ── Spider Pit floor webs  (cx=0, cz=+80) ──
+  for(var pi=0;pi<12;pi++){
+    var pw=new THREE.Mesh(new THREE.CircleGeometry(0.5+Math.random()*0.9,8),M2.web);
+    pw.rotation.x=-Math.PI/2;
+    pw.position.set((Math.random()-0.5)*26, 0.01, 80+(Math.random()-0.5)*12);
+    ch2Root.add(pw);
+  }
+  for(var ki=0;ki<5;ki++){
+    var coc=new THREE.Mesh(new THREE.CapsuleGeometry(0.3,0.9,6,12),M2.web);
+    coc.position.set(-10+ki*5, 0.7, 80+(Math.random()-0.5)*10);
+    coc.rotation.z=(Math.random()-0.5)*0.8;
+    ch2Root.add(coc);
+  }
+
+  // ── Crates near entrance ──
+  [[5,-5],[6,-3],[-5,-3],[-6,-5],[0,-6]].forEach(function(p){
+    var cr2=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.1,1.1),M2.metal);
+    cr2.position.set(p[0],0.55,p[1]); ch2Root.add(cr2);
+    walls2.push({minX:p[0]-0.55,maxX:p[0]+0.55,minY:0,maxY:1.1,minZ:p[1]-0.55,maxZ:p[1]+0.55});
+  });
+
+  // ── Slime stains ──
+  [[-4,5],[6,16],[-10,16],[0,80],[10,80],[-8,40],[8,40]].forEach(function(p){
+    var sl=new THREE.Mesh(new THREE.CircleGeometry(0.4+Math.random()*0.3,10),
+      new THREE.MeshStandardMaterial({color:0x003300,roughness:0.95}));
+    sl.rotation.x=-Math.PI/2; sl.position.set(p[0],0.01,p[1]); ch2Root.add(sl);
+  });
+
+  // ── KEY – centre of Server Room floor ──
+  ch2KeyG = new THREE.Group();
+  var keyBody=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.5,12),M2.glow);
+  var keyTop =new THREE.Mesh(new THREE.TorusGeometry(0.1,0.03,8,16),M2.glow);
+  keyTop.position.y=0.28; keyBody.rotation.x=Math.PI/2;
+  ch2KeyG.add(keyBody); ch2KeyG.add(keyTop);
+  var keyBeacon=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.03,0.3,3.8,8,1,true),
+    new THREE.MeshStandardMaterial({color:0x00ff88,transparent:true,opacity:0.25,
+      emissive:0x00ff88,emissiveIntensity:0.8,side:THREE.DoubleSide})
+  );
+  keyBeacon.position.y=2; ch2KeyG.add(keyBeacon);
+  ch2KeyG.position.set(-27, 1.2, 40);
+  ch2Root.add(ch2KeyG);
+  ch2KeyGlow=new THREE.PointLight(0x00ff88,4,9);
+  ch2KeyGlow.position.set(-27,2.5,40); ch2Root.add(ch2KeyGlow);
+
+  // ── TERMINALS ──
+  function makeTerminal(x,z,id){
+    var tg=new THREE.Group();
+    var base=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.4,0.4),M2.metal);
+    base.position.y=0.7; tg.add(base);
+    var screen=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.5,0.08),
+      new THREE.MeshStandardMaterial({color:0x001a00,roughness:0.2,
+        emissive:0x00ff44,emissiveIntensity:0.5}));
+    screen.position.set(0,1.15,0.24); tg.add(screen);
+    var btn2=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.1,0.06),
+      new THREE.MeshStandardMaterial({color:0xff0000,emissive:0xff0000,emissiveIntensity:1}));
+    btn2.position.set(0,0.7,0.24); tg.add(btn2);
+    var beacon=new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04,0.3,3.5,8,1,true),
+      new THREE.MeshStandardMaterial({color:0x00ff44,transparent:true,opacity:0.20,
+        emissive:0x00ff44,emissiveIntensity:0.6,side:THREE.DoubleSide})
+    );
+    beacon.position.set(0,2.5,0); tg.add(beacon);
+    tg.position.set(x,0,z);
+    ch2Root.add(tg);
+    var tgl=new THREE.PointLight(0x00ff44,2.5,10);
+    tgl.position.set(x,2.5,z); ch2Root.add(tgl);
+    ch2Terminals.push({group:tg,glow:tgl,active:false,id:id,x:x,z:z,screen:screen,btn:btn2,beacon:beacon});
+    return tg;
+  }
+  // T1 – centre of Lab Entrance
+  makeTerminal( 0,  0, 'terminal1');
+  // T2 – centre of Specimen Room
+  makeTerminal(27, 40, 'terminal2');
+  // T3 – centre of Spider Pit
+  makeTerminal( 0, 80, 'terminal3');
+
+  // ── EXIT DOOR – far south wall of Exit Tunnel ──
+  ch2ExitG=new THREE.Group();
+  var edoor=new THREE.Mesh(new THREE.BoxGeometry(4,4,0.3),M2.metal);
+  var epanel=new THREE.Mesh(new THREE.BoxGeometry(3.6,3.6,0.14),
+    new THREE.MeshStandardMaterial({color:0x001a0a,roughness:0.7}));
+  epanel.position.z=0.12;
+  var esign2=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.4,0.08),
+    new THREE.MeshStandardMaterial({color:0x00ff44,roughness:0.5,emissive:0x00ff44,emissiveIntensity:0.9}));
+  esign2.position.set(0,1.9,0.22);
+  ch2ExitG.add(edoor); ch2ExitG.add(epanel); ch2ExitG.add(esign2);
+  ch2ExitG.position.set(0,2,111.8);
+  ch2Root.add(ch2ExitG);
+  ch2ExitBeacon=new THREE.PointLight(0x00ff44,0,14);
+  ch2ExitBeacon.position.set(0,4,110); ch2Root.add(ch2ExitBeacon);
+
+  // ── MOMMY LONG LEGS – starts in East Corridor ──
+  buildMLL();
+
+  MLL_PATROL_WPS=[
+    new THREE.Vector3(  0, 0,  0),   // Lab Entrance
+    new THREE.Vector3(  0, 0, 20),   // Hub Corridor
+    new THREE.Vector3(-27, 0, 40),   // Server Room
+    new THREE.Vector3(  0, 0, 40),   // Junction Room centre
+    new THREE.Vector3( 27, 0, 40),   // Specimen Room
+    new THREE.Vector3(  0, 0, 58),   // Corridor C→D
+    new THREE.Vector3(  0, 0, 80),   // Spider Pit
+    new THREE.Vector3(  0, 0,104),   // Exit Tunnel
+  ];
+
+  ch2Root.visible = false;
+  scene.add(ch2Root);
+}
+
+function buildMLL(){
+  mllG = new THREE.Group();
+  var mBody=new THREE.Mesh(new THREE.CapsuleGeometry(0.35,1.2,8,16),
+    new THREE.MeshStandardMaterial({color:0xff69b4,roughness:0.6}));
+  mBody.position.y=1.5; mllG.add(mBody);
+  var mHead=new THREE.Mesh(new THREE.SphereGeometry(0.38,12,12),
+    new THREE.MeshStandardMaterial({color:0xff69b4,roughness:0.6}));
+  mHead.position.y=2.55; mllG.add(mHead);
+  // Eyes
+  [-0.14,0.14].forEach(function(ox){
+    var ey=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,8),
+      new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.2}));
+    ey.position.set(ox,2.6,0.34); mllG.add(ey);
+    var pu2=new THREE.Mesh(new THREE.SphereGeometry(0.04,8,8),
+      new THREE.MeshStandardMaterial({color:0x000000}));
+    pu2.position.set(ox,2.6,0.4); mllG.add(pu2);
+  });
+  // Long arms (4)
+  [-1,1].forEach(function(side){
+    for(var ai=0;ai<2;ai++){
+      var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.03,2.8,8),
+        new THREE.MeshStandardMaterial({color:0xff9ec8,roughness:0.7}));
+      arm.position.set(side*0.55,1.4+ai*0.3,0);
+      arm.rotation.z=side<0?0.6+ai*0.2:-0.6-ai*0.2;
+      mllG.add(arm);
+      // clawed fingers
+      for(var fi2=0;fi2<3;fi2++){
+        var claw=new THREE.Mesh(new THREE.ConeGeometry(0.025,0.18,4),
+          new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.3}));
+        claw.position.set(side*(1.2+fi2*0.1), 0.3+ai*0.3+Math.sin(fi2)*0.08, 0);
+        claw.rotation.z=side<0?-1.2:1.2;
+        mllG.add(claw);
+      }
+    }
+  });
+  // Long legs (6)
+  for(var li=0;li<3;li++){
+    [-1,1].forEach(function(side){
+      var leg=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.025,2.4,8),
+        new THREE.MeshStandardMaterial({color:0xff9ec8,roughness:0.7}));
+      leg.position.set(side*0.35,0.3,0);
+      leg.rotation.z=side<0?0.3+li*0.3:-0.3-li*0.3;
+      leg.rotation.x=(li-1)*0.25;
+      mllG.add(leg);
+    });
+  }
+  // Pink hair strands
+  for(var hi2=0;hi2<6;hi2++){
+    var hair=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.01,0.6+Math.random()*0.4,4),
+      new THREE.MeshStandardMaterial({color:0xff1493,roughness:0.8}));
+    hair.position.set((Math.random()-0.5)*0.5, 2.9, 0);
+    hair.rotation.set((Math.random()-0.5)*0.8,0,(Math.random()-0.5)*0.6);
+    mllG.add(hair);
+  }
+  mllGlow=new THREE.PointLight(0xff69b4,0,8);
+  mllGlow.position.set(0,1.5,0); mllG.add(mllGlow);
+  mllG.position.set(27,0,20); // starts in East side of Hub Corridor
+  mllG.rotation.y=Math.PI;
+  ch2Root.add(mllG);
+}
+
+/* ── Ch2 collision: use ch2Walls during ch2 ── */
+function collide2(pos,radius){
+  var x=pos.x,y=pos.y,z=pos.z;
+  for(var i=0;i<ch2Walls.length;i++){
+    var w=ch2Walls[i];
+    if(x>w.minX-radius&&x<w.maxX+radius&&y>w.minY-radius&&y<w.maxY+radius&&z>w.minZ-radius&&z<w.maxZ+radius){
+      var cx2=Math.max(w.minX,Math.min(w.maxX,x));
+      var cy2=Math.max(w.minY,Math.min(w.maxY,y));
+      var cz2=Math.max(w.minZ,Math.min(w.maxZ,z));
+      var dx2=x-cx2,dy2=y-cy2,dz2=z-cz2;
+      var dist2=Math.sqrt(dx2*dx2+dy2*dy2+dz2*dz2);
+      if(dist2<radius&&dist2>0.0001){
+        var push2=radius-dist2;
+        pos.x+=(dx2/dist2)*push2; pos.y+=(dy2/dist2)*push2; pos.z+=(dz2/dist2)*push2;
+        x=pos.x; y=pos.y; z=pos.z;
+      }
+    }
+  }
+}
+
+/* ── Ch2 Interact ── */
+function nearbyObjectCh2(){
+  if(!ch2Built) return null;
+  var px=camera.position.x, pz=camera.position.z;
+  var R=4.5;
+  function d2(ax,az,bx,bz){var dx=ax-bx,dz=az-bz;return dx*dx+dz*dz;}
+  if(!ch2Inv.key && ch2Step===0 && d2(px,pz,-27,40)<R*R)  return 'key';
+  if(ch2Inv.key  && ch2Step===1 && !ch2Terminals[0].active && d2(px,pz,0,0)<R*R)    return 'term0';
+  if(ch2Step===2 && !ch2Terminals[1].active && d2(px,pz,27,40)<R*R)  return 'term1';
+  if(ch2Step===3 && !ch2Terminals[2].active && d2(px,pz,0,80)<R*R)   return 'term2';
+  if(ch2Step===4 && d2(px,pz,0,104)<7*7)                             return 'exit2';
+  return null;
+}
+
+function tryInteractCh2(){
+  if(!started||paused||dead||won) return;
+  var obj=nearbyObjectCh2();
+  if(!obj) return;
+  if(obj==='key'){
+    ch2Inv.key=true;
+    ch2KeyG.visible=false; ch2KeyGlow.visible=false;
+    slotR.textContent='Game Station Key';
+    var sw=document.getElementById('slot-wrap');
+    if(sw){sw.classList.add('filled');}
+    ch2Step=1;
+    showMsg('Key Found!','Head back to the Lab Entrance and activate Terminal 1.',4500);
+    setObjective(ch2Objectives[1]);
+    // Wake Mommy!
+    mllAwake=true; mllState='patrol'; mllAlert=0.3;
+    mllGlow.intensity=1.0;
+    showMsg('\u26A0 Something is moving in the dark\u2026','Run! Activate all 3 terminals to unlock the exit!',4500);
+  } else if(obj==='term0'){
+    activateCh2Terminal(0);
+  } else if(obj==='term1'){
+    activateCh2Terminal(1);
+  } else if(obj==='term2'){
+    activateCh2Terminal(2);
+  } else if(obj==='exit2'){
+    triggerWin2();
+  }
+}
+
+function activateCh2Terminal(idx){
+  var t=ch2Terminals[idx];
+  if(t.active) return;
+  t.active=true;
+  // Hide beacon column, turn screen fully green
+  if(t.beacon) t.beacon.visible=false;
+  t.screen.material.emissive.setHex(0x00ffaa);
+  t.screen.material.emissiveIntensity=2.5;
+  t.screen.material.color.setHex(0x003300);
+  t.btn.material.emissive.setHex(0x00ff44);
+  t.glow.color.setHex(0x00ff88);
+  t.glow.intensity=3.5;
+  ch2Step=idx+2;
+  if(idx<2){
+    setObjective(ch2Objectives[idx+2]);
+    showMsg('Terminal '+(idx+1)+' Activated!','Good. Find the next terminal — follow the green beam!',3500);
+  } else {
+    // All 3 activated
+    ch2Step=4;
+    ch2ExitL.intensity=4; ch2ExitBeacon.intensity=2;
+    mllState='chase'; mllAlert=1.0;
+    setObjective(ch2Objectives[4]);
+    showMsg('\u26A0 SHE KNOWS! ALL TERMINALS ACTIVE!','Sprint to the Exit Tunnel \u2014 NOW!',5000);
+    heartbeatActive=true; playHeartbeat(0.7);
+  }
+}
+
+/* ── MLL AI ── */
+function updateMLL(dt){
+  if(!mllG||!mllG.visible) return;
+  if(!mllAwake){
+    // idle sway
+    mllG.rotation.y=Math.sin(Date.now()*0.0006)*0.4+Math.PI;
+    return;
+  }
+  var pp=camera.position;
+  var hp=mllG.position;
+  var dx=pp.x-hp.x, dz=pp.z-hp.z;
+  var dist=Math.sqrt(dx*dx+dz*dz);
+
+  // Growl
+  mllGrowlTimer-=dt;
+  if(mllGrowlTimer<=0){
+    mllGrowlTimer=3+Math.random()*6;
+    if(dist<25) playGrowl(0.4+mllAlert*0.6);
+  }
+
+  // Detect
+  var canSee=(dist<MLL_DETECT_CLOSE)||(mllAlert>0&&dist<MLL_DETECT_FAR);
+  if(canSee){
+    mllAlert=Math.min(1,mllAlert+dt*1.8);
+    mllLastKnown.set(pp.x,0,pp.z);
+  } else {
+    mllAlert=Math.max(0,mllAlert-dt*0.25);
+  }
+  if(mllAlert>0.65)      mllState='chase';
+  else if(mllAlert>0.1){ if(mllState!=='search'){mllState='search';mllSearchTimer=5+Math.random()*4;}}
+  else                   mllState='patrol';
+
+  var mx=0,mz2=0;
+  if(mllState==='chase'){
+    if(dist>MLL_KILL){mx=dx/dist;mz2=dz/dist;}
+    if(dist>0.5) mllG.rotation.y=Math.atan2(dx,dz);
+  } else if(mllState==='search'){
+    mllSearchTimer-=dt;
+    var slx=mllLastKnown.x-hp.x, slz=mllLastKnown.z-hp.z;
+    var sd=Math.sqrt(slx*slx+slz*slz);
+    if(sd>1){mx=slx/sd;mz2=slz/sd;mllG.rotation.y=Math.atan2(slx,slz);}
+    if(mllSearchTimer<=0) mllState='patrol';
+  } else {
+    var wp=MLL_PATROL_WPS[mllWpIdx];
+    if(wp){
+      var wpx=wp.x-hp.x,wpz=wp.z-hp.z,wpd=Math.sqrt(wpx*wpx+wpz*wpz);
+      if(wpd<2.5){mllWpIdx=(mllWpIdx+1)%MLL_PATROL_WPS.length;}
+      else{mx=wpx/wpd;mz2=wpz/wpd;mllG.rotation.y=Math.atan2(wpx,wpz);}
+    }
+  }
+  var mspeed=mllState==='chase'?(3+mllAlert*5.5):mllState==='search'?2.0:1.2;
+  hp.x+=mx*mspeed*dt; hp.z+=mz2*mspeed*dt;
+  hp.x=Math.max(-38,Math.min(38,hp.x));
+  hp.z=Math.max(-12,Math.min(116,hp.z));
+
+  // Leg sway animation
+  mllG.children.forEach(function(ch,ci){
+    if(ci>4) ch.rotation.z+=(Math.sin(Date.now()*0.005+ci)*0.02);
+  });
+  hp.y=Math.sin(Date.now()*0.008)*0.06*(mllAlert+0.2);
+
+  if(mllState==='chase'){
+    mllGlow.color.setHex(0xff0044);
+    mllGlow.intensity=1.5+mllAlert*3;
+  } else {
+    mllGlow.color.setHex(0xff69b4);
+    mllGlow.intensity=mllAlert*1.2;
+  }
+  if(dist<MLL_KILL) triggerDeadCh2();
+}
+
+/* ── Ch2 interact hint labels ── */
+var CH2_LABELS={
+  key:   '[E] Pick up Game Station Key',
+  term0: '[E] Activate Terminal 1',
+  term1: '[E] Activate Terminal 2',
+  term2: '[E] Activate Terminal 3',
+  exit2: '[E] \uD83D\uDEAA Escape the Lab!'
+};
+
+/* ── Ch2 Death/Win ── */
+function triggerDeadCh2(){
+  if(dead||won) return;
+  dead=true; stopHeartbeat();
+  if(document.exitPointerLock) document.exitPointerLock();
+  canvas.style.animation='shake 0.5s ease-out';
+  setTimeout(function(){canvas.style.animation='';},500);
+  playScream();
+  var jsEl=document.getElementById('jumpscare');
+  var flashEl=document.getElementById('js-flash');
+  jsEl.style.display='flex'; flashEl.style.display='block';
+  jsEl.querySelector('#jumpscare-face').style.animation='none';
+  void jsEl.querySelector('#jumpscare-face').offsetWidth;
+  jsEl.querySelector('#jumpscare-face').style.animation='';
+  flashEl.style.animation='none';
+  void flashEl.offsetWidth;
+  flashEl.style.animation='';
+  setTimeout(function(){
+    jsEl.style.display='none';
+    document.getElementById('dead2').style.display='flex';
+  },1800);
+}
+function triggerWin2(){
+  if(dead||won) return;
+  won=true; stopHeartbeat();
+  if(document.exitPointerLock) document.exitPointerLock();
+  document.getElementById('win2').style.display='flex';
+}
 
 })();
 </script>
